@@ -6516,6 +6516,7 @@ REAL_DATA: {
 
     seedNetworkDataIfNeeded() {
         if (typeof localStorage === 'undefined') return;
+        if (this.isResetMode()) return;
         try {
             const net = this.REAL_NETWORK_DATA || {};
             const ensureTable = (key, defaultData) => {
@@ -6541,6 +6542,7 @@ REAL_DATA: {
     // =========================================================
     seedContractsIfNeeded() {
         if (typeof localStorage === 'undefined') return;
+        if (this.isResetMode()) return;
         try {
             const raw = localStorage.getItem(this.KEYS.CONTRACTS);
             if (raw && raw !== '[]' && raw !== 'null') return;
@@ -7265,6 +7267,7 @@ REAL_DATA: {
     },
 
     seedSuppliesIfNeeded() {
+        if (this.isResetMode()) return; // Người dùng đã xóa toàn bộ dữ liệu: không nạp lại dữ liệu mẫu
         const suppliesKey = this.KEYS.SUPPLIES;
         const transKey = this.KEYS.SUPPLY_TRANSACTIONS;
         const existing = localStorage.getItem(suppliesKey);
@@ -7593,6 +7596,56 @@ REAL_DATA: {
         data._exportedAt = new Date().toISOString();
         data._version = 'qlts_backup_v1';
         return data;
+    },
+
+    // Cờ "đã xóa toàn bộ dữ liệu": chặn các hàm tự nạp dữ liệu mẫu khi bảng trống
+    RESET_FLAG: 'qlts_data_reset_v1',
+
+    isResetMode() {
+        try { return localStorage.getItem(this.RESET_FLAG) === '1'; } catch (e) { return false; }
+    },
+
+    /**
+     * Xóa toàn bộ dữ liệu nghiệp vụ trên trình duyệt này.
+     * Giữ lại: 1 tài khoản quản trị (để đăng nhập), danh mục loại tài sản, phòng ban, cấu hình cảnh báo.
+     * Trả về thống kê số bản ghi đã xóa.
+     */
+    resetAllData(keepUserId) {
+        const read = (key) => { try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { return []; } };
+        const users = read(this.KEYS.USERS);
+        const keepUser = users.find(u => String(u.id) === String(keepUserId))
+            || users.find(u => (u.role || 'admin') === 'admin')
+            || users[0]
+            || null;
+        const keepTables = ['CATEGORIES', 'DEPARTMENTS', 'ALERT_SETTINGS', 'COUNTER'];
+        const removed = {};
+        Object.entries(this.KEYS).forEach(([name, key]) => {
+            if (keepTables.includes(name)) return;
+            if (name === 'SEATING_DATA') {
+                localStorage.setItem(key, JSON.stringify({ version: 2, rows: 10, cols: 12, cellData: {}, mergedCells: {} }));
+                return;
+            }
+            if (name === 'WORKBOOK_DATA') {
+                localStorage.removeItem(key);
+                return;
+            }
+            const before = read(key);
+            removed[name] = Array.isArray(before) ? before.length : 0;
+            if (name === 'USERS') {
+                const kept = keepUser ? [keepUser] : [];
+                localStorage.setItem(key, JSON.stringify(kept));
+                removed[name] = Math.max(0, removed[name] - kept.length);
+            } else {
+                localStorage.setItem(key, '[]');
+            }
+        });
+        // Dữ liệu phụ: sơ đồ chỗ ngồi bản cũ, thông báo đã đọc, dữ liệu Agent cục bộ
+        ['seating_data', 'readNotifications', 'qlts_agent_devices_local', 'qlts_agent_created_assets', 'qlts_topology_positions'].forEach(k => localStorage.removeItem(k));
+        // Đánh dấu đã khởi tạo để không nạp lại dữ liệu mẫu ở lần mở sau
+        ['qlts_real_data_v2', 'qlts_seed_v2', 'qlts_workbook_imported_v8', 'qlts_csp_keys_seeded_v1'].forEach(k => localStorage.setItem(k, '1'));
+        localStorage.setItem(this.RESET_FLAG, '1');
+        if (keepUser) localStorage.setItem('qlts_session', JSON.stringify({ userId: keepUser.id, created_at: new Date().toISOString() }));
+        return { removed, keptUser: keepUser };
     },
 
     // Download backup as JSON file

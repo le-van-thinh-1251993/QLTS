@@ -10,6 +10,8 @@
 - **Báo cáo** tập trung, **cài đặt**, sao lưu và khôi phục.
 
 > **Lưu trữ dữ liệu:** dữ liệu nghiệp vụ (tài sản, nhân sự, license…) lưu trong **localStorage của trình duyệt**, mỗi trình duyệt một bản riêng. Riêng dữ liệu **Windows Agent** (thiết bị, token) lưu trên **máy chủ** trong `data/agent-store.json`. Nên quản lý tài sản trên một máy cố định và sao lưu định kỳ trong **Cài đặt**.
+>
+> **Làm lại từ đầu:** vào **Cài đặt → Sao lưu & Khôi phục → Vùng nguy hiểm → Xóa toàn bộ dữ liệu**. Hệ thống tự tải file backup về trước khi xóa, và giữ lại tài khoản quản trị, danh mục loại tài sản, phòng ban. Sau khi xóa, app không tự nạp lại dữ liệu mẫu. Thao tác này chỉ áp dụng cho trình duyệt hiện tại; `http://localhost:9000` và `http://192.168.0.15:9000` được tính là 2 nơi lưu riêng. Muốn xóa dữ liệu Agent trên server: dừng server, xóa `data/agent-store.json`, rồi chạy lại.
 
 ---
 

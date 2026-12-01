@@ -294,6 +294,61 @@ window.QLTSPageSettings.init = async function () {
         await refreshApp();
     });
 
+    // Xóa toàn bộ dữ liệu (modal xác nhận, gõ "XOA")
+    (function initResetData() {
+        const modal = document.getElementById('resetDataModal');
+        const openBtn = document.getElementById('btnOpenResetData');
+        if (!modal || !openBtn || typeof LocalDB === 'undefined') return;
+        const input = document.getElementById('resetDataConfirm');
+        const submit = document.getElementById('resetDataSubmit');
+        const errEl = document.getElementById('resetDataError');
+        const LABELS = {
+            ASSETS: 'tài sản', USERS: 'nhân sự', LICENSES: 'license', ASSET_HISTORY: 'lịch sử tài sản',
+            SUPPLIES: 'vật tư', SUPPLY_TRANSACTIONS: 'giao dịch kho', MAINTENANCE_TASKS: 'lịch bảo trì',
+            STOCK_CHECKS: 'đợt kiểm kê', CONTRACTS: 'hợp đồng', SUPPLIERS: 'nhà cung cấp'
+        };
+        const close = () => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            modal.setAttribute('aria-hidden', 'true');
+        };
+        openBtn.addEventListener('click', () => {
+            const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return []; } };
+            const esc = window.escapeHTML || ((v) => String(v));
+            const items = Object.entries(LABELS)
+                .map(([name, label]) => [label, read(LocalDB.KEYS[name]).length])
+                .filter(([, n]) => n > 0)
+                .map(([label, n]) => `<li>• <b>${n}</b> ${esc(label)}</li>`);
+            document.getElementById('resetDataSummary').innerHTML = items.length ? items.join('') : '<li>Không còn dữ liệu nghiệp vụ nào.</li>';
+            input.value = '';
+            submit.disabled = true;
+            errEl.classList.add('hidden');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            modal.setAttribute('aria-hidden', 'false');
+            modal.style.pointerEvents = '';
+            setTimeout(() => input.focus(), 30);
+        });
+        modal.querySelectorAll('[data-close-reset]').forEach(b => b.addEventListener('click', close));
+        input.addEventListener('input', () => { submit.disabled = input.value.trim().toUpperCase() !== 'XOA'; });
+        document.getElementById('resetDataForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (input.value.trim().toUpperCase() !== 'XOA') return;
+            try {
+                if (document.getElementById('resetDataBackup').checked) LocalDB.downloadBackup();
+                const keepId = window.currentUserProfile && window.currentUserProfile.id;
+                const res = LocalDB.resetAllData(keepId);
+                close();
+                const total = Object.values(res.removed).reduce((a, b) => a + b, 0);
+                showInfoModal(`Đã xóa ${total} bản ghi.\nGiữ lại tài khoản: ${res.keptUser ? (res.keptUser.name || res.keptUser.email) : '(không có)'}.\nTrang sẽ tải lại.`, 'Đã xóa toàn bộ dữ liệu');
+                setTimeout(() => location.reload(), 1800);
+            } catch (err) {
+                errEl.textContent = 'Lỗi khi xóa: ' + (err && err.message ? err.message : err);
+                errEl.classList.remove('hidden');
+            }
+        });
+    })();
+
     // Backup & Restore handlers
     document.getElementById('btnBackupData')?.addEventListener('click', () => {
         const data = LocalDB.downloadBackup();

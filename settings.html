@@ -278,6 +278,16 @@
                             </div>
                             <p id="backupStatus" class="text-xs text-slate-400 mt-3 text-center hidden"></p>
                         </div>
+
+                        <!-- Vùng nguy hiểm: xóa toàn bộ dữ liệu -->
+                        <div class="mt-6 bg-white dark:bg-slate-800 p-6 rounded-xl shadow-md border-2 border-rose-200 dark:border-rose-900/60 max-w-lg">
+                            <h4 class="text-lg font-bold text-rose-600 dark:text-rose-400 mb-2"><i class="fa-solid fa-triangle-exclamation mr-2"></i>Vùng nguy hiểm</h4>
+                            <p class="text-sm text-slate-600 dark:text-gray-300 mb-1"><b>Xóa toàn bộ dữ liệu</b> trên trình duyệt này: tài sản, nhân sự, license, cấp phát, vật tư, bảo trì, kiểm kê, hợp đồng, hạ tầng mạng, sơ đồ vị trí, lịch sử.</p>
+                            <p class="text-xs text-slate-500 dark:text-gray-400 mb-4">Giữ lại: tài khoản quản trị đang đăng nhập, danh mục loại tài sản và phòng ban. Hệ thống tự tải file backup về máy trước khi xóa.</p>
+                            <button type="button" id="btnOpenResetData" class="w-full px-4 py-2.5 font-semibold text-white bg-rose-600 rounded-lg hover:bg-rose-700 flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-trash-can"></i> Xóa toàn bộ dữ liệu
+                            </button>
+                        </div>
                     </div>
 
                     <!-- Tab: Tài sản của tôi -->
@@ -391,6 +401,33 @@
     </div>
 
     <!-- Generic Info/Alert Modal -->
+    <!-- Modal: Xác nhận xóa toàn bộ dữ liệu -->
+    <div id="resetDataModal" class="hidden fixed inset-0 bg-slate-900 bg-opacity-60 z-[65] flex justify-center items-center backdrop-blur-sm p-4" aria-hidden="true">
+        <form id="resetDataForm" novalidate class="relative w-full max-w-md shadow-2xl rounded-xl bg-white dark:bg-slate-800 border dark:border-slate-700">
+            <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
+                <h3 class="text-lg font-bold text-rose-600 dark:text-rose-400"><i class="fa-solid fa-triangle-exclamation mr-2"></i>Xóa toàn bộ dữ liệu?</h3>
+                <button type="button" data-close-reset class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700" title="Đóng (Esc)"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-5 space-y-3 text-sm text-slate-600 dark:text-gray-300">
+                <p>Toàn bộ dữ liệu trên <b>trình duyệt này</b> sẽ bị xóa và <b>không thể hoàn tác</b> (trừ khi khôi phục từ file backup):</p>
+                <ul id="resetDataSummary" class="text-xs bg-slate-50 dark:bg-slate-700/50 rounded-lg p-3 space-y-0.5"></ul>
+                <label class="flex items-start gap-2 text-xs cursor-pointer select-none">
+                    <input type="checkbox" id="resetDataBackup" checked class="mt-0.5 w-4 h-4 rounded accent-rose-600">
+                    <span>Tải file backup về máy trước khi xóa (khuyến nghị)</span>
+                </label>
+                <div>
+                    <label for="resetDataConfirm" class="block text-xs font-semibold mb-1">Gõ <code class="px-1 rounded bg-rose-50 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">XOA</code> để xác nhận</label>
+                    <input id="resetDataConfirm" type="text" autocomplete="off" class="w-full border rounded-lg p-2 uppercase dark:bg-slate-700 dark:border-slate-600 dark:text-gray-200" placeholder="XOA">
+                </div>
+                <p id="resetDataError" class="hidden text-xs text-rose-600"></p>
+            </div>
+            <div class="px-5 py-3 border-t border-slate-100 dark:border-slate-700 flex justify-end gap-3">
+                <button type="button" data-close-reset class="px-4 py-2 bg-slate-200 text-slate-800 rounded-lg hover:bg-slate-300 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600">Hủy</button>
+                <button type="submit" id="resetDataSubmit" disabled class="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg font-semibold disabled:opacity-40 disabled:cursor-not-allowed">Xóa toàn bộ</button>
+            </div>
+        </form>
+    </div>
+
     <div id="infoModal" class="hidden fixed inset-0 bg-slate-900 bg-opacity-60 z-[60] flex justify-center items-center backdrop-blur-sm">
         <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl p-6 w-96 text-center dark:text-gray-200">
             <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4 text-blue-500 text-2xl">
@@ -419,7 +456,7 @@
     <!-- LocalDB for local storage operations -->
     <!-- <script src="config.js"></script> -->
     <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
-    <script src="js/localDB.js?v=20260904-7"></script>
+    <script src="js/localDB.js?v=20261201-2"></script>
     <script src="js/modules/script-helpers.js?v=20260825-1"></script>
     <script src="js/modules/rbac.js?v=20261201-1"></script>
     <script src="js/modules/sidebar.js?v=20261201-1"></script>
@@ -429,7 +466,7 @@
 <script src="js/modules/page-ui.js?v=20260825-1"></script>
 <script src="js/modules/page-dashboard.js?v=20261201-1"></script>
 <script src="js/modules/page-license.js?v=20260909-5"></script>
-<script src="js/modules/page-settings.js?v=20260909-5"></script>
+<script src="js/modules/page-settings.js?v=20261201-2"></script>
 <script src="js/script.js?v=20260825-1"></script>
 </body>
 </html>

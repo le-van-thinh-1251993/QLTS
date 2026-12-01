@@ -139,7 +139,8 @@
                 this.cache.networkCheckLogs = (logsRes?.data && logsRes.data.length) ? logsRes.data : safeGet('qlts_network_check_logs');
 
                 // Fallback to Real Network Data if storage was not seeded
-                const net = db.REAL_NETWORK_DATA || {};
+                // Không nạp dữ liệu mẫu nếu người dùng đã chủ động xóa toàn bộ dữ liệu
+                const net = (typeof db.isResetMode === 'function' && db.isResetMode()) ? {} : (db.REAL_NETWORK_DATA || {});
                 if ((!this.cache.networkTargets || this.cache.networkTargets.length === 0) && net.network_targets) {
                     this.cache.networkTargets = net.network_targets;
                     try { localStorage.setItem('qlts_network_targets', JSON.stringify(net.network_targets)); } catch (e) {}
