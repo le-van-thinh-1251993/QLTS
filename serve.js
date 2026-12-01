@@ -4,10 +4,12 @@ const path = require('path');
 const zlib = require('zlib');
 const net = require('net');
 const { execFile } = require('child_process');
+const agentApi = require('./server/agent-api');
 
 const rootDir = __dirname;
 const port = Number(process.env.PORT || 9000);
-const host = '127.0.0.1';
+// HOST=0.0.0.0 để máy khác trong LAN (Windows Agent) gửi được dữ liệu về
+const host = process.env.HOST || '127.0.0.1';
 
 const mimeTypes = {
   '.html': 'text/html; charset=utf-8',
@@ -262,7 +264,27 @@ function checkIcmpPing(host, timeoutMs = 2500) {
 
 const server = http.createServer((request, response) => {
   const requestUrl = request.url || '/';
-  const requestPath = decodeURIComponent(requestUrl.split('?')[0]);
+  let requestPath;
+  try {
+    requestPath = decodeURIComponent(requestUrl.split('?')[0]);
+  } catch (e) {
+    // URL sai mã hóa (vd: %E0) -> trả 400 thay vì làm sập server
+    response.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+    response.end('Bad Request');
+    return;
+  }
+
+  // ============================================================
+  // API Windows Agent (thu thập cấu hình máy)
+  // ============================================================
+  if (requestPath.startsWith('/api/agent/') || requestPath === '/api/agent') {
+    agentApi.handle(request, response, requestPath, { host, port }).catch(err => {
+      console.error('[agent] Lỗi xử lý request:', err && err.message);
+      if (!response.headersSent) { response.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' }); }
+      try { response.end(JSON.stringify({ ok: false, error: 'Lỗi máy chủ' })); } catch (e) { /* ignore */ }
+    });
+    return;
+  }
 
   // ============================================================
   // API Network Monitoring & Ping Endpoints
@@ -377,7 +399,9 @@ const server = http.createServer((request, response) => {
   const relativePath = safePath === '/' ? 'index.html' : safePath.replace(/^[/\\]/, '');
   const filePath = path.join(rootDir, relativePath);
 
-  if (!filePath.startsWith(rootDir)) {
+  // Chặn truy cập dữ liệu máy chủ (token, agent key) và file ẩn (.git, .env...)
+  const firstSegment = relativePath.split(/[\\/]/)[0].toLowerCase();
+  if (!filePath.startsWith(rootDir) || firstSegment === 'data' || firstSegment === 'server' || /(^|[\\/])\./.test(relativePath)) {
     response.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
     response.end('Forbidden');
     return;
@@ -415,5 +439,18 @@ const server = http.createServer((request, response) => {
 });
 
 server.listen(port, host, () => {
-  console.log(`QLTS web & Network Monitoring Agent is running at http://${host}:${port}`);
+  const shownHost = host === '0.0.0.0' ? 'localhost' : host;
+  console.log(`QLTS web & Network Monitoring Agent is running at http://${shownHost}:${port}`);
+  if (host === '0.0.0.0') {
+    console.log('Windows Agent API đang mở trong LAN (HOST=0.0.0.0).');
+  } else {
+    console.log('Windows Agent API chỉ nhận kết nối nội bộ. Chạy "npm run start:lan" để máy khác gửi được dữ liệu.');
+  }
+});
+
+['SIGINT', 'SIGTERM'].forEach(signal => {
+  process.on(signal, () => {
+    agentApi.flush();
+    process.exit(0);
+  });
 });

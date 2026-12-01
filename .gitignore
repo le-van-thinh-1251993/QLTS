@@ -6,3 +6,6 @@ node_modules/
 __pycache__/
 *.pyc
 scratch/
+
+# Windows Agent: du lieu may chu (token, agent key, bao cao)
+data/

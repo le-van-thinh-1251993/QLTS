@@ -4,6 +4,7 @@
   "description": "IT Asset Management System",
   "scripts": {
     "start": "node serve.js",
+    "start:lan": "node -e \"process.env.HOST='0.0.0.0';process.env.AGENT_ADMIN_LAN='1';require('./serve.js')\"",
     "serve": "node serve.js",
     "build": "node build-config.js"
   },

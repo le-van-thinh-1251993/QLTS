@@ -109,6 +109,7 @@
         'maintenance.html': [ROLES.ADMIN, ROLES.IT_TECH, ROLES.STAFF],
         'stock-checks.html': [ROLES.ADMIN, ROLES.IT_TECH, ROLES.INVENTORY_MANAGER],
         'network.html': [ROLES.ADMIN, ROLES.IT_TECH],
+        'agents.html': [ROLES.ADMIN, ROLES.IT_TECH],
         'reports.html': [ROLES.ADMIN, ROLES.IT_TECH, ROLES.INVENTORY_MANAGER],
         'seating.html': [ROLES.ADMIN, ROLES.IT_TECH, ROLES.INVENTORY_MANAGER, ROLES.STAFF],
         'users.html': [ROLES.ADMIN],

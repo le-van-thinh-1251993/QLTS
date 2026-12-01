@@ -19,6 +19,7 @@
             title: 'Quản lý tài sản',
             items: [
                 { href: 'assets.html', icon: 'fa-solid fa-boxes-stacked', label: 'Kho tài sản' },
+                { href: 'agents.html', icon: 'fa-solid fa-satellite-dish', label: 'Windows Agent' },
                 { href: 'licenses.html', icon: 'fa-solid fa-key', label: 'Quản lý License' },
                 { href: 'users.html', icon: 'fa-solid fa-users', label: 'Nhân sự & Người dùng' },
                 { href: 'seating.html', icon: 'fa-solid fa-map-location-dot', label: 'Sơ đồ vị trí' }

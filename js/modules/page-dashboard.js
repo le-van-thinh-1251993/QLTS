@@ -894,6 +894,8 @@ window.QLTSPageDashboard.init = async function () {
     }
 
     function renderTableAssets(data) {
+        // Escape dữ liệu (tên máy, cấu hình... có thể đến từ Windows Agent)
+        const escA = (v) => (window.QLTSHelpers && window.QLTSHelpers.escapeHTML) ? window.QLTSHelpers.escapeHTML(v) : String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c]));
         const tbody = document.getElementById('assetTableBody'); if (!tbody) return;
         document.getElementById('assetTotalCount').textContent = data.length;
         document.getElementById('assetTotalCount').classList.remove('hidden');
@@ -917,14 +919,14 @@ window.QLTSPageDashboard.init = async function () {
 
             return `<tr class="border-b hover:bg-slate-50 group asset-row" data-id="${item.id}">
                 <td class="p-4 text-center"><input type="checkbox" class="asset-select-checkbox" data-id="${item.id}" ${selectedAssetIds.has(item.id) ? 'checked' : ''}></td>
-                <td class="p-4 font-semibold text-slate-700">${item.name}<div class="text-xs font-mono font-normal text-slate-400">${item.asset_code || ''}</div></td>
-                <td class="p-4 text-xs text-slate-500 font-mono whitespace-pre-wrap">${item.config || ''}</td>
-                <td class="p-4">${item.category}</td><td class="p-4 text-sm">${item.location || '-'}</td>
+                <td class="p-4 font-semibold text-slate-700">${escA(item.name)}<div class="text-xs font-mono font-normal text-slate-400">${escA(item.asset_code)}</div>${item.agent_device_id ? `<a href="agents.html#device=${encodeURIComponent(item.agent_device_id)}" onclick="event.stopPropagation()" title="Xem cấu hình chi tiết do Windows Agent thu thập${item.agent_last_seen ? ' (cập nhật ' + new Date(item.agent_last_seen).toLocaleString('vi-VN') + ')' : ''}" class="inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 dark:bg-sky-900/40 dark:text-sky-300 dark:border-sky-800"><i class="fa-solid fa-satellite-dish"></i>Agent</a>` : ''}</td>
+                <td class="p-4 text-xs text-slate-500 font-mono whitespace-pre-wrap">${escA(item.config)}</td>
+                <td class="p-4">${escA(item.category)}</td><td class="p-4 text-sm">${escA(item.location || '-')}</td>
                 <td class="p-4 text-sm">${formatDateDisplay(item.purchase_date)}</td>
                 <td class="p-4"><span class="px-2 py-1 rounded-full text-xs font-bold ${status.classes}">${status.text}</span></td>
-                <td class="p-4 text-sm font-medium text-blue-600">${item.user || '-'}</td>
+                <td class="p-4 text-sm font-medium text-blue-600">${escA(item.user || '-')}</td>
                 <td class="p-4 text-sm italic text-slate-400">-</td>
-                <td class="p-4 text-xs text-slate-500 max-w-xs truncate">${item.notes || ''}</td>
+                <td class="p-4 text-xs text-slate-500 max-w-xs truncate">${escA(item.notes)}</td>
                 <td class="p-4 flex gap-2 items-center">
                     ${btns}
                     <div class="tooltip"><button data-action="print-asset-label" data-id="${item.id}" class="${btnClasses} text-indigo-500 hover:bg-indigo-100"><i class="fa-solid fa-tag"></i></button><span class="tooltiptext">In tem</span></div>
