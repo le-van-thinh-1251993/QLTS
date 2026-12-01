@@ -1537,8 +1537,8 @@ window.QLTSPageData.init = async function () {
             renderInventoryList();
             return;
         }
-        const userInput = document.getElementById('searchUserInput');
-        if (userInput) { userInput.value = q; window.applyUserFilters(); }
+        const userInput = document.getElementById('searchUserInput') || (document.getElementById('userTableBody') ? assetInput : null);
+        if (userInput) { userInput.value = q; window.userCurrentPage = 1; window.applyUserFilters(); }
     }
 
     // Lắng nghe sự kiện tìm kiếm & lọc trên trang maintenance.html, stock-checks.html, assignments.html, inventory.html

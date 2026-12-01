@@ -107,9 +107,26 @@ window.QLTSPageUI.init = async function () {
         return null;
     }
 
+    // Modal mở sau luôn nằm trên các modal đang mở (các modal cùng z-50 sẽ chồng theo thứ tự DOM)
+    function bringModalToFront(modal) {
+        if (!modal) return;
+        let maxZ = 50;
+        document.querySelectorAll('.fixed.inset-0').forEach(el => {
+            if (el === modal || el.classList.contains('hidden')) return;
+            const cs = getComputedStyle(el);
+            if (cs.display === 'none' || cs.visibility === 'hidden') return;
+            const z = parseInt(cs.zIndex, 10);
+            if (!isNaN(z) && z < 1000 && z >= maxZ) maxZ = z + 1;
+        });
+        const own = parseInt(getComputedStyle(modal).zIndex, 10);
+        if (isNaN(own) || own < maxZ) modal.style.zIndex = String(maxZ);
+    }
+    window.bringModalToFront = bringModalToFront;
+
     function openModal(id) {
         const modal = document.getElementById(id);
         if (!modal) return;
+        bringModalToFront(modal);
         modal.classList.remove('hidden');
         modal.classList.add('flex');
         modal.setAttribute('aria-hidden', 'false');

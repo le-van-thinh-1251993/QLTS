@@ -238,6 +238,19 @@
         return state.assets.find(a => a.agent_device_id && String(a.agent_device_id).toLowerCase() === device.device_id) || null;
     }
 
+    // Người dùng của tài sản: lấy theo user_id trong mục Nhân sự (giống trang Tài sản).
+    // user_name chỉ là bản sao cũ — trang Tài sản không cập nhật trường này khi gán/đổi người.
+    function assetUser(asset) {
+        if (!asset || asset.user_id === null || asset.user_id === undefined || asset.user_id === '') return null;
+        return (state.assignUsers || []).find(u => String(u.id) === String(asset.user_id)) || null;
+    }
+
+    function assetUserName(asset) {
+        if (!asset || asset.user_id === null || asset.user_id === undefined || asset.user_id === '') return '';
+        const u = assetUser(asset);
+        return u ? u.name : (asset.user_name || `Nhân sự #${asset.user_id}`);
+    }
+
     function assetStatusText(status) {
         const map = window.STATUS_MAP || {};
         return (map[status] && map[status].text) || status || '';
@@ -276,7 +289,9 @@
         if (state.devices.length) {
             try {
                 const result = await sync.syncDevices(state.devices);
-                if (!opts.silent || result.created.length || result.linked.length) reportSync(result, true);
+                state.userAssign = result.userAssign || null;
+                const assignedNow = state.userAssign ? state.userAssign.assigned.length : 0;
+                if (!opts.silent || result.created.length || result.linked.length || assignedNow) reportSync(result, true);
             } catch (e) {
                 console.error('Agent sync error', e);
                 toast('Lỗi đồng bộ tài sản: ' + e.message, 'error');
@@ -284,6 +299,9 @@
         }
         const ctx = await sync.loadContext();
         state.assets = ctx.assets;
+        state.assignUsers = ctx.users;
+        state.assignDepts = null;
+        await ensureAssignLookups();
     }
 
     function reportSync(result, quietIfNothing) {
@@ -291,6 +309,9 @@
         if (result.created.length) parts.push(`Thêm mới ${result.created.length} tài sản`);
         if (result.linked.length) parts.push(`Liên kết ${result.linked.length} tài sản có sẵn (khớp serial)`);
         if (result.changes.length) parts.push(`${result.changes.length} máy thay đổi cấu hình`);
+        const ua = result.userAssign;
+        if (ua && ua.assigned.length) parts.push(`Gán người dùng cho ${ua.assigned.length} máy theo tài khoản Windows`);
+        if (ua && ua.assigned.length && ua.unmatched.length) parts.push(`${ua.unmatched.length} máy chưa xác định người dùng — bấm "Gán người dùng" để kiểm tra`);
         if (!parts.length) {
             if (!quietIfNothing) toast('Danh sách tài sản đã được cập nhật theo dữ liệu Agent mới nhất.', 'success');
             return;
@@ -314,7 +335,196 @@
     }
 
     // ---------------- Render chung ----------------
+    // ---------------- Gán người dùng theo tài khoản Windows ----------------
+    function assignNeedsReview(ua) {
+        if (!ua) return 0;
+        return ua.unmatched.length + ua.noAsset.length + ua.already.filter(r => r.conflict).length;
+    }
+
+    function renderAssignBadge() {
+        const badge = $('agentAssignBadge');
+        if (!badge) return;
+        const n = assignNeedsReview(state.userAssign);
+        badge.textContent = n;
+        badge.classList.toggle('hidden', !n);
+        badge.title = n ? `${n} máy cần kiểm tra người dùng` : '';
+    }
+
+    async function runUserAssign(open) {
+        try {
+            const ctx = await sync.loadContext();
+            state.assignUsers = ctx.users;
+            try {
+                const dres = await LocalDB.from('departments').select('*');
+                state.assignDepts = new Map(((dres && dres.data) || []).map(d => [String(d.id), d.name]));
+            } catch (e) { state.assignDepts = new Map(); }
+            state.userAssign = await sync.assignUsersFromAgent(state.devices, ctx);
+            state.assets = ctx.assets;
+            if (state.userAssign.assigned.length) toast(`Đã gán người dùng cho ${state.userAssign.assigned.length} máy.`, 'success');
+        } catch (e) {
+            toast('Không gán được người dùng: ' + e.message, 'error');
+            return;
+        }
+        renderAll();
+        if (open) {
+            renderAssignModal();
+            openModal('agentAssignModal');
+        }
+    }
+
+    // Ô chọn nhân sự có tìm kiếm (Choices.js) — giống modal Tài sản / License
+    const userPickers = new Map();
+
+    function destroyUserPickers(scopeEl) {
+        userPickers.forEach((inst, el) => {
+            if (!scopeEl || scopeEl.contains(el) || !document.body.contains(el)) {
+                try { inst.destroy(); } catch (e) { /* ignore */ }
+                userPickers.delete(el);
+            }
+        });
+    }
+
+    function initUserPicker(selectEl, selectedId, suggestIds) {
+        if (!selectEl) return null;
+        const users = (state.assignUsers || [])
+            .filter(u => u.status !== 'Đã nghỉ việc' || String(u.id) === String(selectedId))
+            .slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'vi'));
+        const depts = state.assignDepts || new Map();
+        const sug = new Set((suggestIds || []).map(String));
+        const toChoice = (u) => ({
+            value: String(u.id),
+            label: `${sug.has(String(u.id)) ? '★ ' : ''}${u.name}${u.department_id != null && depts.get(String(u.department_id)) ? ' — ' + depts.get(String(u.department_id)) : ''}`,
+            customProperties: { email: u.email || '', code: u.employee_code || '' }
+        });
+        const ordered = users.filter(u => sug.has(String(u.id))).concat(users.filter(u => !sug.has(String(u.id))));
+        if (typeof window.Choices !== 'function') {
+            selectEl.innerHTML = '<option value="">— Chọn nhân sự —</option>' + ordered.map(u => { const c = toChoice(u); return `<option value="${esc(c.value)}">${esc(c.label)}</option>`; }).join('');
+            if (selectedId != null) selectEl.value = String(selectedId);
+            return null;
+        }
+        const inst = new window.Choices(selectEl, {
+            placeholder: true,
+            placeholderValue: 'Chọn nhân sự...',
+            searchPlaceholderValue: 'Tìm tên, email, mã NV...',
+            searchFields: ['label', 'value', 'customProperties.email', 'customProperties.code'],
+            searchResultLimit: 20,
+            shouldSort: false,
+            searchEnabled: true,
+            itemSelectText: '',
+            position: 'bottom',
+            noResultsText: 'Không tìm thấy nhân sự',
+            noChoicesText: 'Chưa có nhân sự — thêm ở mục Nhân sự'
+        });
+        inst.setChoices([{ value: '', label: 'Chọn nhân sự...', placeholder: true }].concat(ordered.map(toChoice)), 'value', 'label', true);
+        if (selectedId != null && selectedId !== '') inst.setChoiceByValue(String(selectedId));
+        userPickers.set(selectEl, inst);
+        return inst;
+    }
+
+    async function ensureAssignLookups() {
+        if (state.assignUsers && state.assignUsers.length && state.assignDepts && state.assignDepts.size) { state._lookupLoaded = true; return; }
+        try {
+            const [ures, dres] = await Promise.all([LocalDB.from('users').select('*'), LocalDB.from('departments').select('*')]);
+            state.assignUsers = (ures && ures.data) || [];
+            state.assignDepts = new Map(((dres && dres.data) || []).map(d => [String(d.id), d.name]));
+        } catch (e) { /* giữ nguyên */ }
+        state._lookupLoaded = true;
+    }
+
+    function userOptionLabel(u, depts) {
+        const dept = depts && u.department_id != null ? depts.get(String(u.department_id)) : '';
+        return `${u.name}${u.email ? ' — ' + u.email : ''}${dept ? ' (' + dept + ')' : ''}`;
+    }
+
+    function renderAssignModal() {
+        const body = $('agentAssignBody');
+        const ua = state.userAssign;
+        if (!body || !ua) return;
+        destroyUserPickers(body);
+        const users = (state.assignUsers || []).slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'vi'));
+        const depts = state.assignDepts || new Map();
+        const assetLink = (a) => a ? `<a href="assets.html?q=${encodeURIComponent(a.asset_code || a.name)}" class="font-mono text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">${esc(a.asset_code || a.name)}</a>` : '<span class="text-xs text-slate-400 italic">Chưa vào tài sản</span>';
+        const acct = (r) => r.account ? `<code class="text-xs px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700">${esc(r.account)}</code>` : '<span class="text-xs text-slate-400 italic">không có</span>';
+        const section = (title, cls, rows, headers, empty) => `
+            <div>
+                <h4 class="font-semibold mb-2 ${cls}">${title} <span class="text-slate-400 font-normal">(${rows.length})</span></h4>
+                ${rows.length ? `<div class="border rounded-lg dark:border-slate-700"><table class="w-full text-left">
+                    <thead class="bg-slate-50 dark:bg-slate-700/50 text-[11px] uppercase text-slate-500 dark:text-slate-400"><tr>${headers.map(h => `<th class="px-3 py-2 font-semibold">${h}</th>`).join('')}</tr></thead>
+                    <tbody class="divide-y dark:divide-slate-700">${rows.join('')}</tbody></table></div>` : `<p class="text-xs text-slate-400 italic">${empty}</p>`}
+            </div>`;
+
+        const picker = (r) => {
+            const sugIds = (r.suggestions || []).map(u => String(u.id)).join(',');
+            return `<div class="flex items-center gap-2 min-w-[320px]">
+                <div class="flex-1 min-w-0 text-xs"><select id="assignSel-${esc(r.device_id)}" data-user-picker data-suggest="${esc(sugIds)}"></select></div>
+                <button data-assign-asset="${esc(r.asset.id)}" data-device-id="${esc(r.device_id)}" class="px-2.5 py-2 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white whitespace-nowrap">Gán</button>
+            </div>`;
+        };
+
+        const review = ua.unmatched.map(r => `<tr>
+                <td class="px-3 py-2 font-semibold whitespace-nowrap">${esc(r.hostname)}</td>
+                <td class="px-3 py-2">${acct(r)}</td>
+                <td class="px-3 py-2 text-xs text-amber-700 dark:text-amber-300">${esc(r.reason)}${r.suggestions.length ? '<br><span class="text-slate-500 dark:text-slate-400">Gợi ý: ' + r.suggestions.map(u => esc(u.name)).join(', ') + '</span>' : ''}</td>
+                <td class="px-3 py-2">${assetLink(r.asset)}</td>
+                <td class="px-3 py-2">${picker(r)}</td>
+            </tr>`);
+        const conflicts = ua.already.filter(r => r.conflict).map(r => `<tr>
+                <td class="px-3 py-2 font-semibold whitespace-nowrap">${esc(r.hostname)}</td>
+                <td class="px-3 py-2">${acct(r)} → <b>${esc(r.user.name)}</b></td>
+                <td class="px-3 py-2 text-xs">Tài sản đang gán: <b>${esc(r.currentUser ? r.currentUser.name : assetUserName(r.asset) || '?')}</b></td>
+                <td class="px-3 py-2">${assetLink(r.asset)}</td>
+            </tr>`);
+        const noAsset = ua.noAsset.map(r => `<tr>
+                <td class="px-3 py-2 font-semibold whitespace-nowrap">${esc(r.hostname)}</td>
+                <td class="px-3 py-2">${acct(r)}</td>
+                <td class="px-3 py-2 text-xs">${r.user ? 'Sẽ gán cho <b>' + esc(r.user.name) + '</b> khi thêm vào tài sản' : esc(r.reason)}</td>
+            </tr>`);
+        const done = ua.assigned.concat(ua.already.filter(r => !r.conflict)).map(r => {
+            const u = r.currentUser || r.user;
+            return `<tr>
+                <td class="px-3 py-2 font-semibold whitespace-nowrap">${esc(r.hostname)}</td>
+                <td class="px-3 py-2">${acct(r)}</td>
+                <td class="px-3 py-2">${u ? esc(u.name) : esc(assetUserName(r.asset))}${ua.assigned.indexOf(r) !== -1 ? ' <span class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">vừa gán</span>' : ''}</td>
+                <td class="px-3 py-2">${assetLink(r.asset)}</td>
+            </tr>`;
+        });
+
+        body.innerHTML = [
+            section('<i class="fa-solid fa-circle-question text-amber-500 mr-1"></i>Cần kiểm tra — chưa xác định được người dùng', 'text-amber-700 dark:text-amber-300', review, ['Máy', 'Tài khoản Windows', 'Lý do', 'Tài sản', 'Gán thủ công'], 'Không có máy nào cần kiểm tra.'),
+            conflicts.length ? section('<i class="fa-solid fa-code-compare text-rose-500 mr-1"></i>Tài khoản Windows khác người đang gán', 'text-rose-700 dark:text-rose-300', conflicts, ['Máy', 'Tài khoản → Nhân sự', 'Hiện tại', 'Tài sản'], '') : '',
+            noAsset.length ? section('<i class="fa-solid fa-box-open text-slate-400 mr-1"></i>Máy chưa vào danh sách tài sản', 'text-slate-600 dark:text-slate-300', noAsset, ['Máy', 'Tài khoản Windows', 'Ghi chú'], '') : '',
+            section('<i class="fa-solid fa-circle-check text-emerald-500 mr-1"></i>Đã có người dùng', 'text-emerald-700 dark:text-emerald-300', done, ['Máy', 'Tài khoản Windows', 'Người dùng', 'Tài sản'], 'Chưa có máy nào.')
+        ].join('');
+        body.querySelectorAll('select[data-user-picker]').forEach(sel => {
+            const sug = (sel.dataset.suggest || '').split(',').filter(Boolean);
+            initUserPicker(sel, sug.length === 1 ? sug[0] : null, sug);
+        });
+    }
+
+    async function manualAssign(assetId, deviceId) {
+        const sel = $('assignSel-' + deviceId);
+        const userId = sel && sel.value;
+        if (!userId) { toast('Chọn nhân sự trước khi gán.', 'warning'); return; }
+        const user = (state.assignUsers || []).find(u => String(u.id) === String(userId));
+        const asset = state.assets.find(a => String(a.id) === String(assetId));
+        if (!user || !asset) return;
+        const today = new Date();
+        const patch = { user_id: user.id, user_name: user.name, assigned_date: `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}` };
+        if (!asset.status || asset.status === 'Stock') patch.status = 'Active';
+        try {
+            await LocalDB.from('assets').update(patch).eq('id', asset.id);
+            await LocalDB.from('asset_history').insert({ asset_id: asset.id, action: 'Gán người dùng', description: `Gán cho ${user.name} (kiểm tra tài khoản Windows trên trang Agent)`, created_by_name: 'Quản trị' });
+            toast(`Đã gán ${asset.asset_code || asset.name} cho ${user.name}.`, 'success');
+        } catch (e) {
+            toast('Không gán được: ' + e.message, 'error');
+            return;
+        }
+        await runUserAssign(false);
+        renderAssignModal();
+    }
+
     function renderAll() {
+        renderAssignBadge();
         renderBanner();
         renderStats();
         renderDevices();
@@ -396,7 +606,7 @@
             if (f === 'desktop' && info.laptop) return false;
             if (!q) return true;
             const hay = [s.hostname, s.model, s.manufacturer, s.serial, s.cpu, s.os, s.ip, s.mac, s.logged_in_user, d.last_ip, d.device_id,
-                asset && asset.asset_code, asset && asset.name, asset && asset.user_name].join(' ').toLowerCase();
+                asset && asset.asset_code, asset && asset.name, assetUserName(asset)].join(' ').toLowerCase();
             return hay.indexOf(q) !== -1;
         });
     }
@@ -442,7 +652,7 @@
                 : `<div class="w-24"><div class="flex justify-between text-xs mb-1"><b>${bat}%</b><span class="text-slate-400">${s.battery_cycles !== null ? s.battery_cycles + ' lần' : ''}</span></div>${bar(bat, pctColor(bat, false))}</div>`;
             const assetCell = asset
                 ? `<a href="assets.html?q=${encodeURIComponent(asset.asset_code || asset.name)}" class="font-mono text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">${esc(asset.asset_code || asset.name)}</a>
-                   <div class="text-[11px] ${asset.user_name ? 'text-slate-600 dark:text-slate-300' : 'text-slate-400 italic'}">${esc(asset.user_name || 'Chưa gán người dùng')}</div>`
+                   <div class="text-[11px] ${assetUserName(asset) ? 'text-slate-600 dark:text-slate-300' : 'text-slate-400 italic'}">${esc(assetUserName(asset) || 'Chưa gán người dùng')}</div>`
                 : `<span class="text-[11px] text-slate-400 italic block mb-1">Chưa vào tài sản</span>
                    <button data-act="create-asset" data-id="${esc(d.device_id)}" class="px-2 py-0.5 text-[11px] font-semibold rounded bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-900/40 dark:text-indigo-300"><i class="fa-solid fa-plus mr-0.5"></i>Thêm</button>`;
             const act = d.report && d.report.os && d.report.os.activation;
@@ -644,8 +854,21 @@
 
         const renderers = { overview: detailOverview, hardware: detailHardware, disks: detailDisks, battery: detailBattery, network: detailNetwork, software: detailSoftware, history: detailHistory };
         const fn = renderers[state.detail.tab] || detailOverview;
+        destroyUserPickers($('agentDeviceBody'));
         $('agentDeviceBody').innerHTML = fn(d, info, r, asset);
         if (state.detail.tab === 'software') bindSoftwareSearch();
+        const userSel = $('agentAssignUserSelect');
+        if (userSel) {
+            if (!state._lookupLoaded) {
+                // Chưa có danh sách nhân sự -> tải rồi vẽ lại
+                if (!state._lookupLoading) {
+                    state._lookupLoading = true;
+                    ensureAssignLookups().finally(() => { state._lookupLoading = false; if (state.detail) renderDetail(); });
+                }
+            } else {
+                initUserPicker(userSel, userSel.dataset.selected || null, (userSel.dataset.suggest || '').split(',').filter(Boolean));
+            }
+        }
     }
 
     function detailOverview(d, info, r, asset) {
@@ -700,9 +923,27 @@
                 ['Mã tài sản', `<a class="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold" href="assets.html?q=${encodeURIComponent(asset.asset_code || asset.name)}">${esc(asset.asset_code)}</a>`, true],
                 ['Tên', esc(asset.name)],
                 ['Trạng thái', esc(assetStatusText(asset.status))],
-                ['Người dùng', asset.user_name ? esc(asset.user_name) : '<span class="italic text-slate-400">Chưa gán</span>'],
+                ['Người dùng', assetUserName(asset) ? `<b>${esc(assetUserName(asset))}</b>` : '<span class="italic text-slate-400">Chưa gán</span>'],
                 ['Vị trí', esc(asset.location)]
-            ]) + `<div class="flex flex-wrap gap-2 mt-4">
+            ]) + (() => {
+                const users = (state.assignUsers || []).slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'vi'));
+                const match = sync.matchUserForDevice(d, users);
+                const suggest = match.user || (match.suggestions || [])[0] || null;
+                const prefillId = asset.user_id != null && asset.user_id !== '' ? asset.user_id : (suggest ? suggest.id : '');
+                const sugIds = [match.user].concat(match.suggestions || []).filter(Boolean).map(u => String(u.id)).join(',');
+                const hint = match.account
+                    ? `Tài khoản Windows <code class="px-1 rounded bg-slate-100 dark:bg-slate-700">${esc(match.account.raw)}</code>${suggest ? ' → gợi ý <b>' + esc(suggest.name) + '</b>' : ' — không tìm thấy nhân sự trùng'}`
+                    : 'Agent không đọc được tài khoản đăng nhập';
+                return `<div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-700">
+                    <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">${asset.user_id ? 'Đổi người dùng' : 'Gán người dùng'}</label>
+                    <div class="flex gap-2 items-start">
+                        <div class="flex-1 min-w-0 text-xs"><select id="agentAssignUserSelect" data-selected="${esc(prefillId)}" data-suggest="${esc(sugIds)}"></select></div>
+                        <button data-dact="assign-user" class="px-3 h-10 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white whitespace-nowrap"><i class="fa-solid fa-user-check mr-1"></i>Gán</button>
+                        ${asset.user_id ? '<button data-dact="unassign-user" title="Bỏ gán người dùng (đưa về kho)" class="px-2.5 h-9 text-xs font-semibold rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/30"><i class="fa-solid fa-user-xmark"></i></button>' : ''}
+                    </div>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">${hint}</p>
+                </div>`;
+            })() + `<div class="flex flex-wrap gap-2 mt-4">
                 <a href="assets.html?q=${encodeURIComponent(asset.asset_code || asset.name)}" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Mở tài sản</a>
                 <button data-dact="sync-asset" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700"><i class="fa-solid fa-arrows-rotate mr-1"></i>Cập nhật cấu hình</button>
                 <button data-dact="unlink" class="px-3 py-1.5 text-xs font-semibold rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/30"><i class="fa-solid fa-link-slash mr-1"></i>Gỡ liên kết</button>
@@ -710,7 +951,7 @@
         } else {
             const options = state.assets
                 .filter(a => !a.agent_device_id)
-                .map(a => `<option value="${esc(a.asset_code || '')} — ${esc(a.name || '')}${a.user_name ? ' — ' + esc(a.user_name) : ''}" data-id="${esc(a.id)}"></option>`).join('');
+                .map(a => `<option value="${esc(a.asset_code || '')} — ${esc(a.name || '')}${assetUserName(a) ? ' — ' + esc(assetUserName(a)) : ''}" data-id="${esc(a.id)}"></option>`).join('');
             assetBody = `<p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Thiết bị chưa có trong danh sách tài sản.</p>
                 <button data-dact="create-asset" class="w-full px-3 py-2 text-sm font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white"><i class="fa-solid fa-plus mr-1"></i>Thêm vào danh sách tài sản</button>
                 <div class="relative my-3 text-center"><span class="px-2 bg-white dark:bg-slate-800 text-[11px] text-slate-400 relative z-10">hoặc liên kết với tài sản có sẵn</span><div class="absolute inset-x-0 top-1/2 border-t border-slate-200 dark:border-slate-700"></div></div>
@@ -720,7 +961,8 @@
                     <button data-dact="link" class="px-3 h-9 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 whitespace-nowrap">Liên kết</button>
                 </div>`;
         }
-        const assetCard = card('Tài sản liên kết', 'fa-link', assetBody);
+        // overflow-visible để danh sách chọn nhân sự không bị cắt
+        const assetCard = card('Tài sản liên kết', 'fa-link', assetBody).replace('overflow-hidden', 'overflow-visible');
 
         return alertBox + tiles + `<div class="grid grid-cols-1 lg:grid-cols-3 gap-4">${sysCard}${osCard}${assetCard}</div>`;
     }
@@ -1006,6 +1248,48 @@
             toast('Đã cập nhật cột Cấu hình của tài sản.', 'success');
             renderAll();
             renderDetail();
+            return;
+        }
+        if (act === 'assign-user' || act === 'unassign-user') {
+            const asset = assetFor(d);
+            if (!asset) return;
+            let user = null;
+            if (act === 'assign-user') {
+                const sel = $('agentAssignUserSelect');
+                const val = sel ? sel.value : '';
+                user = val ? (state.assignUsers || []).find(u => String(u.id) === String(val)) : null;
+                if (!user) { toast('Vui lòng chọn nhân sự.', 'warning'); return; }
+                if (String(asset.user_id) === String(user.id)) { toast(`Tài sản đã gán cho ${user.name}.`, 'info'); return; }
+            } else {
+                const ok = await confirmDialog('Bỏ gán người dùng?', `Tài sản ${asset.asset_code || asset.name} sẽ không còn gán cho ${assetUserName(asset) || 'người dùng hiện tại'} và chuyển về Tồn kho.`, 'Bỏ gán');
+                if (!ok) return;
+            }
+            const today = new Date();
+            const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+            const patch = user
+                ? Object.assign({ user_id: user.id, user_name: user.name, assigned_date: todayStr }, (!asset.status || asset.status === 'Stock') ? { status: 'Active' } : {})
+                : { user_id: null, user_name: '', status: 'Stock', assigned_date: null, agent_user_manual: true };
+            try {
+                await LocalDB.from('assets').update(patch).eq('id', asset.id);
+                await LocalDB.from('asset_history').insert({
+                    asset_id: asset.id,
+                    action: user ? 'Gán người dùng' : 'Thu hồi',
+                    description: user ? `Gán cho ${user.name} (từ trang Windows Agent)` : `Bỏ gán ${assetUserName(asset)} (từ trang Windows Agent)`,
+                    created_by_name: (window.currentUserProfile && (window.currentUserProfile.full_name || window.currentUserProfile.name)) || 'Quản trị'
+                });
+                state.assets = (await sync.loadContext()).assets;
+                try {
+                    const ctx = await sync.loadContext();
+                    state.assignUsers = ctx.users;
+                    state.userAssign = await sync.assignUsersFromAgent(state.devices, ctx);
+                    state.assets = ctx.assets;
+                } catch (e) { /* badge cập nhật ở lần làm mới sau */ }
+                toast(user ? `Đã gán ${asset.asset_code || asset.name} cho ${user.name}.` : 'Đã bỏ gán người dùng.', 'success');
+                renderAll();
+                renderDetail();
+            } catch (e) {
+                toast('Lỗi: ' + e.message, 'error');
+            }
             return;
         }
         if (act === 'unlink') {
@@ -1453,6 +1737,12 @@ Có thể bạn đã nhập TÊN đợt triển khai — hãy chọn token ở �
             try { history.replaceState(null, '', btn.dataset.agentTab === 'devices' ? location.pathname : '#' + btn.dataset.agentTab); } catch (e) { /* ignore */ }
         }));
         $('agentRefreshBtn').addEventListener('click', () => loadAll());
+        $('agentAssignBtn').addEventListener('click', () => runUserAssign(true));
+        $('agentAssignClose').addEventListener('click', () => closeModal('agentAssignModal'));
+        $('agentAssignBody').addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-assign-asset]');
+            if (btn) manualAssign(btn.dataset.assignAsset, btn.dataset.deviceId);
+        });
         $('agentGoDeployBtn').addEventListener('click', () => setTab('deploy'));
         $('agentImportBtn').addEventListener('click', () => $('agentImportInput').click());
         $('agentImportInput').addEventListener('change', async (e) => {

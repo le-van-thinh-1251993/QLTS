@@ -6712,6 +6712,8 @@ REAL_DATA: {
         this.seedSuppliesIfNeeded();
         this.seedNetworkDataIfNeeded();
         this.seedContractsIfNeeded();
+        this.applyCompanyDirectoryIfNeeded();
+        this.fixCompanyDirectoryLeftovers();
     },
 
     async importWorkbookDataIfNeeded() {
@@ -7055,6 +7057,248 @@ REAL_DATA: {
     },
 
     // Deduplicate users: merge duplicates by name, consolidate assets
+    // Danh sách liên hệ công ty KMCC (cập nhật 02/11/2026)
+    // [Mã NV, Họ tên, Giới tính, Năm sinh, Chức danh, Điện thoại, Email]
+    KMCC_DIRECTORY: {
+        version: 'qlts_kmcc_directory_20261102',
+        departments: [
+            { name: 'Ban giám đốc', match: /ban giam doc|\bbod\b/, staff: [
+                ['KM0001', 'Trương Tuấn Dũng', 'Nam', 1973, 'Giám đốc', '0903213759', 'dung.tt@kmcc.com.vn'],
+                ['KM0169', 'Lê Văn Diễn', 'Nam', 1984, 'Phó giám đốc phụ trách Cơ Điện', '0976133689', 'dien.lv@kmcc.com.vn'],
+                ['KM0353', 'Phạm Văn Ghi', 'Nam', 1977, 'Phó Giám đốc xây dựng', '0363323369', 'huyghipv@kmcc.com.vn'],
+                ['KM0374', 'Lê Thị Thanh Tâm', 'Nữ', 1973, 'Phó giám đốc phụ trách HCNS - TCKT', '0903405452', 'tam.ltt@kmcc.com.vn'],
+                ['KM0398', 'Nguyễn Thị Ngọc', 'Nữ', 1980, 'Phó giám đốc Pháp chế', '0904580898', 'ngoc.nt@kmcc.com.vn']
+            ] },
+            { name: 'Cơ điện', match: /^co dien/, staff: [
+                ['KM0182', 'Ninh Ngọc Tú', 'Nam', 1996, 'Phó bộ phận', '0326693872', 'tu.nn@kmcc.com.vn'],
+                ['KM0224', 'Nguyễn Trung Kiên', 'Nam', 1998, 'Chỉ huy trưởng 4', '0978162774', 'kien.nt@kmcc.com.vn'],
+                ['KM0251', 'Phùng Hải Nhật', 'Nam', 2000, 'Kỹ sư trưởng điện', '0366222585', 'nhat.ph@kmcc.com.vn'],
+                ['KM0327', 'Nguyễn Ngọc Thanh', 'Nam', 1996, 'Kỹ sư trưởng cơ', '0964994296', 'thanh.nn@kmcc.com.vn'],
+                ['KM0361', 'Phạm Văn Minh', 'Nam', 1998, 'Kỹ sư trưởng cơ', '34098014639', 'minh.pv@kmcc.com.vn'],
+                ['KM0367', 'Vũ Văn Lượng', 'Nam', 2001, 'Kỹ sư điện', '0916591831', 'luong.vv@kmcc.com.vn'],
+                ['KM0372', 'Vũ Duy Huy', 'Nam', 2000, 'Kỹ sư điện', '0375518693', 'huy.vd@kmcc.com.vn'],
+                ['KM0387', 'Mai Công Thịnh', 'Nam', 2000, 'Kỹ sư cơ', '0965864026', 'thinh.mc@kmcc.com.vn'],
+                ['KM0409', 'Dương Công Tuân', 'Nam', 2001, 'Kỹ sư điện', '0942855822', 'tuan.dc@kmcc.com.vn'],
+                ['KM0411', 'Đỗ Xuân Toàn', 'Nam', 2001, 'Kỹ sư điện', '0989002982', 'toan.dx@kmcc.com.vn'],
+                ['KM0341', 'Trần Đức Thắng', 'Nam', 2002, 'Kỹ sư cơ', '0869849332', 'thang.td@kmcc.com.vn'],
+                ['KM0419', 'Thiều Quang Huy', 'Nam', 2003, 'Kỹ sư điện', '0332267906', 'huy.tq1@kmcc.com.vn'],
+                ['KM0422', 'Nguyễn Xuân Quỳnh', 'Nữ', 2003, 'Kỹ sư điện', '0968199279', 'quynh.nx@kmcc.com.vn']
+            ] },
+            { name: 'HC - NS', match: /hanh chinh|nhan su|^hc ?- ?ns/, staff: [
+                ['KM0077', 'Trần Thị Thùy', 'Nữ', 1983, 'Trưởng bộ phận Hành chính Nhân sự', '0946792068', 'thuy.tt@kmcc.com.vn'],
+                ['KM0046', 'Nghiêm Diệu Mơ', 'Nữ', 1993, 'Trưởng nhóm Hành chính Nhân sự', '0968352510', 'mo.nd@kmcc.com.vn'],
+                ['KM0310', 'Nguyễn Thị Thắm', 'Nữ', 1999, 'Nhân viên Hành chính Nhân sự', '0962129065', 'tham.nt@kmcc.com.vn'],
+                ['KM0323', 'Nguyễn Quang Thọ', 'Nam', 1979, 'Nhân viên lái xe', '0904685968', 'quangtho771@gmail.com'],
+                ['KM0339', 'Phạm Văn Tuấn', 'Nam', 1993, 'Nhân viên lái xe', '0388313193', 'Phamvantuan13101993@gmail.com'],
+                ['KM0421', 'Lê Văn Thịnh', 'Nam', 1993, 'Nhân viên IT', '0387289374', 'thinh.lv@kmcc.com.vn']
+            ] },
+            { name: 'Thiết kế', match: /^thiet ke/, staff: [
+                ['KM0023', 'Trương Quốc Anh', 'Nam', 1987, 'Trưởng phòng Thiết kế', '0394212772', 'anh.tq@kmcc.com.vn'],
+                ['KM0308', 'Chu Thị Trang', 'Nữ', 1998, 'Nhân viên Thiết kế Revit', '0964767363', 'trang.ct@kmcc.com.vn'],
+                ['KM0355', 'Nguyễn Trung Kiên TK', 'Nam', 2001, 'Nhân viên Thiết kế Revit', '0327216009', 'kien.nt1@kmcc.com.vn'],
+                ['KM0357', 'Lâm Xuân Thủy', 'Nam', 2002, 'Nhân viên Thiết kế Revit', '0387954478 / 0862272259', 'thuy.lx@kmcc.com.vn'],
+                ['KM0389', 'Hoàng Ngọc Ánh', 'Nữ', 1999, 'Nhân viên Thiết kế Revit', '0915708199', 'anh.hn@kmcc.com.vn'],
+                ['KM0399', 'Bùi Trung Kiên', 'Nam', 2003, 'Nhân viên Thiết kế Revit', '0983555389', 'kien.bt@kmcc.com.vn'],
+                ['KM0401', 'Vũ Hoàng Nam', 'Nam', 1995, 'Nhân viên Thiết kế Revit', '0347406606', 'nam.vh@kmcc.com.vn'],
+                ['KM0414', 'Phan Tuấn Minh', 'Nam', 2003, 'Nhân viên Thiết kế Revit', '0944964918', 'minh.pt@kmcc.com.vn'],
+                ['KM0418', 'Đặng Thuỳ Bình', 'Nữ', 2005, 'Nhân viên Thiết kế Revit', '0346880730', 'binh.dt@kmcc.com.vn']
+            ] },
+            { name: 'Phát triển kinh doanh', match: /kinh doanh/, staff: [
+                ['KM0349', 'Nguyễn Trương Thức', 'Nam', 1975, 'Quản lý Phát triển kinh doanh khu vực miền Trung và miền Nam', '0909100334', 'thuc.nt@kmcc.com.vn'],
+                ['KM0368', 'Wu Jie Ming', 'Nam', 1976, 'Giám đốc bán hàng', '', 'jimmy0921@kmcc.com.vn'],
+                ['KM0412', 'Lê Hữu Tùng', 'Nam', 1983, 'Trưởng bộ phận PTKD - Mảng khách hàng tiếng Trung', '0971848766 / 0988047840', 'tung.lh@kmcc.com.vn'],
+                ['KM0365', 'Đinh Linh Chi', 'Nữ', 1996, 'Nhân viên phiên dịch tiếng Trung', '0971808875', 'chi.dl@kmcc.com.vn']
+            ] },
+            { name: 'Kế toán', match: /ke toan/, staff: [
+                ['KM0156', 'Trần Thị Thu Hồng', 'Nữ', 1980, 'Trưởng bộ phận Tài chính Kế toán', '0912680685', 'hong.ttt@kmcc.com.vn'],
+                ['KM0193', 'Lê Thị Kim Anh', 'Nữ', 1994, 'Kế toán thuế', '0989886862', 'anh.ltk@kmcc.com.vn'],
+                ['KM0115', 'Hồ Thị Nga', 'Nữ', 1993, 'Nhân viên kế toán quỹ', '0982653998', 'nga.ht@kmcc.com.vn'],
+                ['KM0264', 'Nguyễn Thị Thanh', 'Nữ', 2001, 'Kế toán công trình', '0966537398', 'thanh.nt@kmcc.com.vn'],
+                ['KM0356', 'Nguyễn Thị Thu Huyền', 'Nữ', 2002, 'Nhân viên kế toán', '0375686258', 'huyen.ntt@kmcc.com.vn'],
+                ['KM0385', 'Vũ Thị Hồng Nhung', 'Nữ', 1992, 'Kế toán công trình', '0966213281', 'nhung.vth@kmcc.com.vn'],
+                ['KM0407', 'Lê Thanh Thủy', 'Nữ', 1998, 'Nhân viên kế toán công nợ', '0966491556', 'thuy.lt@kmcc.com.vn']
+            ] },
+            { name: 'KTKT QLTC', match: /^ktkt/, staff: [
+                ['KM0380', 'Trần Tuấn Nghĩa', 'Nam', 1974, 'Chỉ huy trưởng', '0373423896', 'nghia.tt@kmcc.com.vn'],
+                ['KM0366', 'Nghiêm Hoàn', 'Nam', 1981, 'Trưởng bộ phận QLTC, vật tư và kho', '0983686945', 'hoan.nghiem@kmcc.com.vn'],
+                ['KM0059', 'Nguyễn Thị Thành Huệ', 'Nữ', 1989, 'Trưởng bộ phận QS/QA/QC, QL CP&HĐ, đấu thầu', '0911680814', 'hue.ntt@kmcc.com.vn'],
+                ['KM0285', 'Lê Văn Tuấn', 'Nam', 1989, 'Chỉ huy trưởng', '0914704043', 'tuan.lv@kmcc.com.vn'],
+                ['KM0287', 'Phạm Văn Hiếu', 'Nam', 1985, 'Chỉ huy trưởng', '0978982557', 'Hieu.pv@kmcc.com.vn'],
+                ['KM0024', 'Nguyễn Đăng Tiến', 'Nam', 1990, 'Chỉ huy phó', '0389903781', 'tien.nd@kmcc.com.vn'],
+                ['KM0049', 'Phạm Tuấn Vũ', 'Nam', 1991, 'Chỉ huy trưởng', '0976373025', 'vu.pt@kmcc.com.vn'],
+                ['KM0065', 'Trần Văn Hoan', 'Nam', 1989, 'Chỉ huy trưởng', '0969463859', 'hoan.tv@kmcc.com.vn'],
+                ['KM0415', 'Trần Văn Trọng', 'Nam', 1976, 'Chỉ huy phó', '0903554080', 'trong.tv@kmcc.com.vn'],
+                ['KM0097', 'Trần Văn Lịch', 'Nam', 1989, 'Chỉ huy phó', '0973517725', 'lich.tv@kmcc.com.vn'],
+                ['KM0375', 'Đàm Trọng Lâm', 'Nam', 1979, 'Trưởng nhóm trắc địa cấp cao', '0962086208', 'damtronglam@gmail.com'],
+                ['KM0384', 'Bùi Văn Được', 'Nam', 1991, 'Trưởng nhóm trắc địa', '0845947333', 'duoc.bv@kmcc.com.vn'],
+                ['KM0309', 'Lê Ngọc Bình', 'Nam', 1996, 'Kỹ sư trưởng xây dựng', '0899202993', 'binh.ln@kmcc.com.vn'],
+                ['KM0296', 'Nguyễn Văn Trung', 'Nam', 1992, 'Kỹ sư trắc địa bậc', '0962619092', 'trung.nv@kmcc.com.vn'],
+                ['KM0302', 'Nguyễn Đình Trung', 'Nam', 1996, 'Kỹ sư trưởng xây dựng', '0357382132', 'trung.nd@kmcc.com.vn'],
+                ['KM0379', 'Dương Hữu Nhật', 'Nam', 1985, 'Kỹ sư trưởng xây dựng', '0941294779', 'nhat.dh@kmcc.com.vn'],
+                ['KM0008', 'Nguyễn Đăng Cường', 'Nam', 1986, 'Nhóm trưởng Điện', '0974471077', 'cuong.nd@kmcc.com.vn'],
+                ['KM0259', 'Nguyễn Việt Hà', 'Nam', 1988, 'Kỹ sư trưởng dự toán', '0977161502', 'ha.nv@kmcc.com.vn'],
+                ['KM0313', 'Tống Xuân Huy', 'Nam', 1993, 'Phó bộ phận QS/QA/QC, QL CP&HĐ, đấu thầu', '0336663886', 'huy.tx@kmcc.com.vn'],
+                ['KM0117', 'Vũ Thị Phương Anh', 'Nữ', 1994, 'Trưởng nhóm vật tư', '0976136227', 'anh.vtp@kmcc.com.vn'],
+                ['KM0413', 'Đỗ Thị Hoa', 'Nữ', 1996, 'Kỹ sư trưởng dự toán', '0326032033', 'hoa.dt@kmcc.com.vn'],
+                ['KM0026', 'Nguyễn Thị Châu', 'Nữ', 1993, 'Trưởng nhóm QL CP&HĐ, đấu thầu', '03555246178', 'chau.nt@kmcc.com.vn'],
+                ['KM0420', 'Đỗ Ngọc Duy', 'Nam', 1996, 'Kỹ sư trưởng xây dựng', '0825970686', 'duy.dn@kmcc.com.vn'],
+                ['KM0235', 'Nguyễn Đức Việt', 'Nam', 1995, 'Kỹ sư dự toán', '0979509972', 'viet.nd@kmcc.com.vn'],
+                ['KM0382', 'Trần Anh Tuấn', 'Nam', 1982, 'Nhân viên cung ứng vật tư', '0902971982', 'tuan.ta1@kmcc.com.vn'],
+                ['KM0395', 'Đinh Thị Như Quỳnh', 'Nữ', 2001, 'Nhân viên QL CP, dự toán, đấu thầu', '0898415354', 'quynh.dtn@kmcc.com.vn'],
+                ['KM0402', 'Nguyễn Đăng Ca', 'Nam', 2003, 'Nhân viên kỹ thuật, thủ kho, bảo vệ', '0387255086', 'nguyendangca08052005@gmail.com'],
+                ['KM0405', 'Tạ Minh Trí', 'Nam', 2004, 'Kỹ sư QS & đấu thầu, dự toán', '0989825902', 'tri.tm@kmcc.com.vn'],
+                ['KM0417', 'Nguyễn Thị Quỳnh', 'Nữ', 2001, 'Kỹ sư QS & đấu thầu, dự toán', '0813888261', 'quynh.nt@kmcc.com.vn'],
+                ['KM0265', 'Lê Chí Dũng', 'Nam', 1964, 'Kỹ sư hiện trường', '0989083528', 'dung.lc@kmcc.com.vn'],
+                ['KM0241', 'Vũ Văn Yên', 'Nam', 1960, 'Nhân viên bảo vệ', '0396035609', ''],
+                ['KM0015', 'Nguyễn Hoan', 'Nam', 1981, 'Nhân viên vật tư', '0986107414', 'hoan.n@kmcc.com.vn'],
+                ['KM0209', 'Lê Quang Quân', 'Nam', 1955, 'Nhân viên bảo vệ', '0936024630', ''],
+                ['KM0210', 'Ngô Đức Tuấn', 'Nam', 1958, 'Nhân viên bảo vệ', '0963053442', ''],
+                ['KM0408', 'Vũ Văn Dương', 'Nam', 1972, 'Nhân viên thủ kho, bảo vệ', '0985517087', ''],
+                ['KM0107', 'Phạm Văn Siển', 'Nam', 1960, 'Nhân viên thủ kho', '0368958147', ''],
+                ['KM0370', 'Tạ Văn Đoàn', 'Nam', 1985, 'Nhân viên lái máy xúc', '0977351110', ''],
+                ['KM0383', 'Lê Thanh Hương', 'Nam', 1988, 'Kỹ sư hiện trường', '0855456027', 'huong.lt@kmcc.com.vn'],
+                ['KM0404', 'Nguyễn Trí Thức', 'Nam', 2002, 'Kỹ sư hiện trường', '0332128758', 'thuc.nt1@kmcc.com.vn'],
+                ['KM0416', 'Trương Văn Hiếu', 'Nam', 1994, 'Kỹ thuật hiện trường', '0339589985', 'hieu.tv@kmcc.com.vn'],
+                ['KM0076', 'Vũ Văn Sửu', 'Nam', 1961, 'Nhân viên bảo vệ', '0376851103', '']
+            ] }
+        ]
+    },
+
+    /**
+     * Thay danh mục phòng ban + nhân sự bằng danh sách KMCC (chạy 1 lần / trình duyệt).
+     * - Phòng ban cũ trùng tên (BOD, Thiết kế, Kế toán, HCNS, Kinh doanh) giữ nguyên id.
+     * - Nhân sự cũ trùng Mã NV / email / họ tên được cập nhật tại chỗ (giữ id, giữ tài sản đã cấp).
+     * - Nhân sự cũ không có trong danh sách: xóa nếu không gắn với dữ liệu nào;
+     *   nếu đang gắn tài sản/license/sơ đồ chỗ ngồi/tài khoản đăng nhập thì giữ lại, bỏ phòng ban.
+     * - Bản sao dữ liệu trước khi cập nhật lưu ở localStorage 'qlts_backup_before_kmcc_directory'.
+     */
+    applyCompanyDirectoryIfNeeded() {
+        const dir = this.KMCC_DIRECTORY;
+        if (!dir || localStorage.getItem(dir.version) === '1') return;
+
+        const read = (key) => { try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+        const norm = (s) => (s || '').toString().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim();
+        const now = new Date().toISOString();
+
+        try {
+            const oldDepts = read(this.KEYS.DEPARTMENTS);
+            const oldUsers = read(this.KEYS.USERS);
+            try {
+                localStorage.setItem('qlts_backup_before_kmcc_directory', JSON.stringify({ at: now, departments: oldDepts, users: oldUsers }));
+            } catch (e) { /* quota: bỏ qua bản sao */ }
+
+            // ---- Phòng ban ----
+            let nextDeptId = Math.max(0, ...oldDepts.map(d => Number(d.id) || 0)) + 1;
+            const usedDeptIds = new Set();
+            const newDepts = dir.departments.map(def => {
+                const existing = oldDepts.find(d => !usedDeptIds.has(d.id) && (norm(d.name) === norm(def.name) || def.match.test(norm(d.name))));
+                const dept = existing
+                    ? { ...existing, name: def.name }
+                    : { id: nextDeptId++, name: def.name, created_at: now };
+                usedDeptIds.add(dept.id);
+                return dept;
+            });
+            const validDeptIds = new Set(newDepts.map(d => String(d.id)));
+
+            // ---- Nhân sự ----
+            let nextUserId = Math.max(0, ...oldUsers.map(u => Number(u.id) || 0)) + 1;
+            const matchedOldIds = new Set();
+            const newUsers = [];
+            dir.departments.forEach((def, idx) => {
+                const deptId = newDepts[idx].id;
+                def.staff.forEach(([code, name, gender, birthYear, position, phone, email]) => {
+                    const existing = oldUsers.find(u => !matchedOldIds.has(u.id) && (
+                        (u.employee_code && norm(u.employee_code) === norm(code)) ||
+                        (email && u.email && norm(u.email) === norm(email)) ||
+                        norm(u.name) === norm(name)
+                    ));
+                    if (existing) matchedOldIds.add(existing.id);
+                    const base = existing ? { ...existing } : { id: nextUserId++, created_at: now };
+                    newUsers.push({
+                        ...base,
+                        name,
+                        employee_code: code,
+                        gender,
+                        birth_year: birthYear,
+                        position,
+                        phone,
+                        email,
+                        department_id: deptId,
+                        status: 'Đang hoạt động',
+                        avatar: (existing && existing.avatar && !/ui-avatars\.com/.test(existing.avatar)) ? existing.avatar : this.buildUserAvatar(name),
+                        updated_at: now
+                    });
+                });
+            });
+
+            // Nhân sự cũ còn đang được tham chiếu ở bảng khác thì giữ lại
+            const referenced = new Set();
+            const refField = /^(user_?id|userid|assigned_?to(_id)?|assignee(_id)?|owner(_id)?|employee_id|created_by|checked_by)$/i;
+            Object.entries(this.KEYS).forEach(([name, key]) => {
+                if (name === 'USERS') return;
+                let data;
+                try { data = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return; }
+                const visit = (obj) => {
+                    if (!obj || typeof obj !== 'object') return;
+                    Object.entries(obj).forEach(([k, v]) => {
+                        if ((refField.test(k)) && v !== null && v !== '' && typeof v !== 'object') referenced.add(String(v));
+                        else if (v && typeof v === 'object') visit(v);
+                    });
+                };
+                visit(data);
+            });
+            try {
+                const session = JSON.parse(localStorage.getItem('qlts_session') || 'null');
+                if (session && session.userId != null) referenced.add(String(session.userId));
+            } catch (e) { /* ignore */ }
+
+            const keptOld = oldUsers
+                .filter(u => !matchedOldIds.has(u.id))
+                .filter(u => referenced.has(String(u.id)) || u.role || u.password)
+                // Không thuộc danh sách KMCC -> bỏ phòng ban (id phòng cũ có thể đã dùng lại cho phòng mới)
+                .map(u => ({ ...u, department_id: null }));
+
+            const finalUsers = [...newUsers, ...keptOld];
+            localStorage.setItem(this.KEYS.DEPARTMENTS, JSON.stringify(newDepts));
+            localStorage.setItem(this.KEYS.USERS, JSON.stringify(finalUsers));
+
+            let counters = {};
+            try { counters = JSON.parse(localStorage.getItem(this.KEYS.COUNTER) || '{}') || {}; } catch (e) { counters = {}; }
+            counters.users = Math.max(Number(counters.users) || 0, Math.max(0, ...finalUsers.map(u => Number(u.id) || 0)) + 1);
+            counters.departments = Math.max(Number(counters.departments) || 0, Math.max(0, ...newDepts.map(d => Number(d.id) || 0)) + 1);
+            localStorage.setItem(this.KEYS.COUNTER, JSON.stringify(counters));
+
+            localStorage.setItem(dir.version, '1');
+            console.log(`LocalDB: Đã cập nhật danh sách KMCC: ${newDepts.length} phòng ban, ${newUsers.length} nhân sự (giữ lại ${keptOld.length} người cũ đang gắn dữ liệu, xóa ${oldUsers.length - matchedOldIds.size - keptOld.length}).`);
+        } catch (e) {
+            console.error('LocalDB: Lỗi cập nhật danh sách nhân sự KMCC:', e);
+        }
+    },
+
+    // Sửa lần cập nhật KMCC đầu: nhân sự cũ được giữ lại còn mang phòng ban cũ (trùng id phòng mới)
+    fixCompanyDirectoryLeftovers() {
+        const flag = 'qlts_kmcc_directory_fix1';
+        if (localStorage.getItem(flag) === '1') return;
+        if (localStorage.getItem(this.KMCC_DIRECTORY.version) !== '1') { localStorage.setItem(flag, '1'); return; }
+        try {
+            const backup = JSON.parse(localStorage.getItem('qlts_backup_before_kmcc_directory') || 'null');
+            const oldIds = new Set(((backup && backup.users) || []).map(u => String(u.id)));
+            const users = JSON.parse(localStorage.getItem(this.KEYS.USERS) || '[]');
+            let changed = 0;
+            users.forEach(u => {
+                if (oldIds.has(String(u.id)) && !/^KM\d+$/i.test(String(u.employee_code || '')) && u.department_id != null) {
+                    u.department_id = null;
+                    changed++;
+                }
+            });
+            if (changed) localStorage.setItem(this.KEYS.USERS, JSON.stringify(users));
+            localStorage.setItem(flag, '1');
+            if (changed) console.log(`LocalDB: Bỏ phòng ban của ${changed} nhân sự cũ không thuộc danh sách KMCC`);
+        } catch (e) {
+            console.error('LocalDB: fixCompanyDirectoryLeftovers', e);
+        }
+    },
+
     deduplicateUsers() {
         const safeRead = (key) => {
             try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { return []; }

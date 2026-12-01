@@ -261,11 +261,128 @@
     }
 
     async function loadContext() {
-        const [assetsRes, catRes] = await Promise.all([
+        const [assetsRes, catRes, usersRes] = await Promise.all([
             LocalDB.from('assets').select('*'),
-            LocalDB.from('categories').select('*')
+            LocalDB.from('categories').select('*'),
+            LocalDB.from('users').select('*')
         ]);
-        return { assets: (assetsRes && assetsRes.data) || [], categories: (catRes && catRes.data) || [] };
+        return {
+            assets: (assetsRes && assetsRes.data) || [],
+            categories: (catRes && catRes.data) || [],
+            users: (usersRes && usersRes.data) || []
+        };
+    }
+
+    // ---------------- Gán người dùng theo tài khoản Windows ----------------
+    function plainText(v) {
+        return String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+            .replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim();
+    }
+
+    // "KMCC\thinh.lv" -> { domain: 'KMCC', login: 'thinh.lv' }; "thinh.lv@kmcc.com" cũng được
+    function parseWindowsAccount(raw) {
+        const text = String(raw || '').trim();
+        if (!text) return null;
+        let domain = '';
+        let login = text;
+        if (text.indexOf('\\') !== -1) {
+            domain = text.slice(0, text.lastIndexOf('\\'));
+            login = text.slice(text.lastIndexOf('\\') + 1);
+        } else if (text.indexOf('@') !== -1) {
+            login = text.slice(0, text.indexOf('@'));
+            domain = text.slice(text.indexOf('@') + 1);
+        }
+        login = login.trim();
+        return login ? { raw: text, domain, login } : null;
+    }
+
+    // YYYY-MM-DD theo giờ máy (giống "ngày cấp phát" ở trang Tài sản)
+    function todayLocal() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function deviceAccount(device) {
+        const sys = (device && device.report && device.report.system) || {};
+        return parseWindowsAccount(sys.logged_in_user) || parseWindowsAccount(sys.last_user);
+    }
+
+    /**
+     * Tìm nhân sự ứng với tài khoản Windows của máy.
+     * Chỉ gán chắc chắn khi tài khoản trùng đúng phần trước @ của email (hoặc trùng Mã NV).
+     * Trường hợp khác trả về gợi ý để người quản trị kiểm tra.
+     */
+    function matchUserForDevice(device, users) {
+        const account = deviceAccount(device);
+        if (!account) return { account: null, user: null, reason: 'Agent không đọc được tài khoản đăng nhập', suggestions: [] };
+        const key = account.login.toLowerCase();
+        const localPart = (u) => String(u.email || '').toLowerCase().split('@')[0].trim();
+        const active = (users || []).filter(u => u && u.id != null);
+
+        const byEmail = active.filter(u => localPart(u) && localPart(u) === key);
+        if (byEmail.length === 1) return { account, user: byEmail[0], reason: 'Khớp email', suggestions: [] };
+        if (byEmail.length > 1) return { account, user: null, reason: 'Nhiều nhân sự trùng email', suggestions: byEmail };
+
+        const byCode = active.filter(u => u.employee_code && String(u.employee_code).toLowerCase() === key);
+        if (byCode.length === 1) return { account, user: byCode[0], reason: 'Khớp mã nhân viên', suggestions: [] };
+
+        // Gợi ý (không tự gán): email có thêm số đuôi (tuan.ta -> tuan.ta1), hoặc trùng họ tên đảo thứ tự
+        const suggestions = [];
+        const suffixRe = new RegExp('^' + key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\d+$');
+        active.forEach(u => { if (suffixRe.test(localPart(u))) suggestions.push(u); });
+        const tokens = (s) => plainText(s).replace(/[._-]+/g, ' ').split(' ').filter(Boolean).sort().join(' ');
+        const accTokens = tokens(account.login);
+        if (accTokens.indexOf(' ') !== -1) {
+            active.forEach(u => { if (tokens(u.name) === accTokens && suggestions.indexOf(u) === -1) suggestions.push(u); });
+        }
+        let reason = 'Không có nhân sự trùng tài khoản';
+        if (/^(administrator|admin|ad|user|guest|owner|pc|may\d*)$/i.test(account.login)) reason = 'Tài khoản dùng chung / quản trị';
+        return { account, user: null, reason, suggestions };
+    }
+
+    /**
+     * Gán người dùng cho tài sản liên kết với các máy Agent.
+     * Không ghi đè tài sản đã có người dùng. Trả về danh sách đã gán / chưa xác định.
+     */
+    async function assignUsersFromAgent(devices, ctxIn) {
+        const ctx = ctxIn || await loadContext();
+        const report = { assigned: [], already: [], unmatched: [], noAsset: [] };
+        for (const device of devices || []) {
+            if (!device || !device.report) continue;
+            const s = core.summarize(device.report);
+            const asset = findLinkedAsset(device, ctx.assets);
+            const match = matchUserForDevice(device, ctx.users);
+            const row = { device_id: device.device_id, hostname: s.hostname || device.device_id, account: match.account ? match.account.raw : '', asset, user: match.user, reason: match.reason, suggestions: match.suggestions || [] };
+            if (!asset) { report.noAsset.push(row); continue; }
+            if (asset.user_id) {
+                row.currentUser = ctx.users.find(u => String(u.id) === String(asset.user_id)) || null;
+                row.conflict = !!(match.user && String(match.user.id) !== String(asset.user_id));
+                // Máy Agent đã gán trước khi có ghi "ngày cấp phát" -> bổ sung
+                if (!row.conflict && match.user && !asset.assigned_date && asset.user_name === match.user.name) {
+                    const fill = { assigned_date: todayLocal() };
+                    await LocalDB.from('assets').update(fill).eq('id', asset.id);
+                    Object.assign(asset, fill);
+                }
+                report.already.push(row);
+                continue;
+            }
+            if (!match.user) { report.unmatched.push(row); continue; }
+            // Quản trị đã bỏ gán thủ công -> không tự gán lại, để vào danh sách kiểm tra
+            if (asset.agent_user_manual) {
+                row.suggestions = [match.user];
+                row.reason = 'Đã bỏ gán thủ công — không tự gán lại';
+                row.user = null;
+                report.unmatched.push(row);
+                continue;
+            }
+            const patch = { user_id: match.user.id, user_name: match.user.name, assigned_date: todayLocal() };
+            if (!asset.status || asset.status === 'Stock') patch.status = 'Active';
+            await LocalDB.from('assets').update(patch).eq('id', asset.id);
+            Object.assign(asset, patch);
+            await addHistory(asset.id, 'Agent: Gán người dùng', safe(`Gán cho ${match.user.name} theo tài khoản Windows ${match.account.raw} trên máy ${s.hostname}`));
+            report.assigned.push(row);
+        }
+        return report;
     }
 
     /**
@@ -304,6 +421,13 @@
             if (forceCreate || (settings.autoCreate && !previouslyCreated)) {
                 const created = await createAssetForDevice(device, ctx);
                 result.created.push({ device_id: device.device_id, asset: created });
+            }
+        }
+        if (settings.autoAssignUser !== false) {
+            try {
+                result.userAssign = await assignUsersFromAgent(devices, ctx);
+            } catch (e) {
+                console.warn('Agent: lỗi gán người dùng', e);
             }
         }
         return result;
@@ -350,7 +474,9 @@
         linkDeviceToAsset,
         unlinkDevice,
         loadContext,
-        findLinkedAsset
+        findLinkedAsset,
+        matchUserForDevice,
+        assignUsersFromAgent
     };
 
     // Trang Danh sách tài sản: tự đồng bộ thiết bị Agent khi mở trang
@@ -361,13 +487,15 @@
                 const { devices } = await fetchDevices();
                 if (!devices.length) return;
                 const result = await syncDevices(devices);
-                if (!result.created.length && !result.updated && !result.linked.length) return;
+                const assignedCount = (result.userAssign && result.userAssign.assigned.length) || 0;
+                if (!result.created.length && !result.updated && !result.linked.length && !assignedCount) return;
                 if (typeof window.fetchAllData === 'function') await window.fetchAllData();
                 if (typeof window.applyAssetFilters === 'function') window.applyAssetFilters();
-                if (result.created.length || result.linked.length) {
+                if (result.created.length || result.linked.length || assignedCount) {
                     const msg = [
                         result.created.length ? `thêm ${result.created.length} tài sản mới` : '',
-                        result.linked.length ? `liên kết ${result.linked.length} tài sản` : ''
+                        result.linked.length ? `liên kết ${result.linked.length} tài sản` : '',
+                        assignedCount ? `gán người dùng cho ${assignedCount} máy` : ''
                     ].filter(Boolean).join(', ');
                     showMiniToast(`Windows Agent: đã ${msg}.`);
                 }

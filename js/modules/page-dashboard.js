@@ -1009,9 +1009,19 @@ window.QLTSPageDashboard.init = async function () {
         const pageData = data.slice(start, start + ITEMS_PER_PAGE);
         if (pageData.length === 0) { tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-slate-400">Không có dữ liệu.</td></tr>`; renderPagination('userPagination', 1, 0, ITEMS_PER_PAGE, 'users'); return; }
         tbody.innerHTML = pageData.map(u => {
-            const uAssets = assets.filter(a => a.user_id === u.id).length;
-            const uLicenses = licenses.filter(l => l.user_id === u.id).length;
+            const userAssetList = assets.filter(a => a.user_id != null && String(a.user_id) === String(u.id));
+            const uAssets = userAssetList.length;
+            const uLicenses = licenses.filter(l => l.user_id != null && String(l.user_id) === String(u.id)).length;
             const holdingInfo = [uAssets > 0 ? `${uAssets} Thiết bị` : '', uLicenses > 0 ? `${uLicenses} License` : ''].filter(Boolean).join(', ') || 'Trống';
+            const escHtml = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+            const chips = userAssetList.slice(0, 3).map(a => `<span class="inline-block max-w-[140px] truncate align-middle px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-[11px] font-mono text-slate-600 dark:text-slate-300" title="${escHtml(a.name)}">${escHtml(a.asset_code || a.name)}</span>`).join(' ')
+                + (uAssets > 3 ? ` <span class="text-[11px] text-slate-400">+${uAssets - 3}</span>` : '');
+            const holdingCell = (uAssets || uLicenses)
+                ? `<button type="button" data-action="view-user-assets" data-id="${u.id}" title="Xem thiết bị đang giữ" class="text-left group">
+                        <span class="bg-blue-50 text-blue-600 dark:bg-blue-900/50 dark:text-blue-300 px-2 py-1 rounded text-xs font-bold group-hover:bg-blue-100 dark:group-hover:bg-blue-900"><i class="fa-solid fa-eye mr-1 text-[10px]"></i>${holdingInfo}</span>
+                        ${chips ? `<div class="mt-1.5 flex flex-wrap gap-1">${chips}</div>` : ''}
+                   </button>`
+                : `<span class="bg-slate-50 text-slate-400 dark:bg-slate-700/50 px-2 py-1 rounded text-xs font-bold">Trống</span>`;
             const btnClasses = "w-8 h-8 flex items-center justify-center rounded-md transition-all";
             const isAdmin = currentUserProfile.role === 'admin';
             let adminActions = '';
@@ -1024,7 +1034,7 @@ window.QLTSPageDashboard.init = async function () {
             return `<tr class="border-b hover:bg-slate-50 user-row cursor-pointer" data-id="${u.id}">
                 <td class="p-4 flex items-center gap-3"><img src="${u.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(u.name || u.email || 'User')}&background=random`}" class="w-9 h-9 rounded-full"><div><p class="font-bold text-slate-700">${u.name}</p><p class="text-xs text-slate-500">${u.email}</p></div></td>
                 <td class="p-4 text-slate-600">${u.department}</td>
-                <td class="p-4 text-sm text-slate-500"><span class="bg-blue-50 text-blue-600 dark:bg-blue-900/50 dark:text-blue-300 px-2 py-1 rounded text-xs font-bold">${holdingInfo}</span></td>
+                <td class="p-4 text-sm text-slate-500">${holdingCell}</td>
                 <td class="p-4 font-bold text-sm ${u.status === 'Đang hoạt động' ? 'text-green-600' : 'text-slate-400'}">${u.status}</td>
                 <td class="p-4 flex gap-2">
                     <div class="tooltip"><button data-action="print-user-handover" data-id="${u.id}" class="${btnClasses} text-blue-600 hover:bg-blue-100 dark:text-blue-400 dark:hover:bg-blue-900/40" title="Xuất biên bản bàn giao tổng hợp"><i class="fa-solid fa-file-invoice"></i></button><span class="tooltiptext">Biên bản bàn giao</span></div>
@@ -1519,10 +1529,17 @@ window.QLTSPageDashboard.init = async function () {
     }
 
     function applyUserFilters() {
-        const term = document.getElementById('searchUserInput')?.value.toLowerCase() || '';
+        // Trang Nhân sự dùng ô tìm kiếm chung ở header (#searchInput)
+        const searchEl = document.getElementById('searchUserInput') || document.getElementById('searchInput');
+        const norm = (v) => String(v == null ? '' : v).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim();
+        const terms = norm(searchEl ? searchEl.value : '').split(' ').filter(Boolean);
         const deptId = document.getElementById('filterDepartment')?.value || '';
-        currentFilteredUsers = users.filter(u => [u.name, u.email, u.department, u.phone].filter(Boolean).some(v => v.toLowerCase().includes(term)) && (deptId === '' || u.department_id == deptId))
-            .sort((a, b) => (a[userSort.column] || '').localeCompare(b[userSort.column] || '') * (userSort.direction === 'asc' ? 1 : -1));
+        const textOf = (u) => norm([u.name, u.email, u.department, u.phone, u.employee_code, u.position, u.status].filter(Boolean).join(' '));
+        currentFilteredUsers = users
+            .filter(u => (deptId === '' || String(u.department_id) === String(deptId)) && (!terms.length || terms.every(t => textOf(u).includes(t))))
+            .sort((a, b) => String(a[userSort.column] ?? '').localeCompare(String(b[userSort.column] ?? ''), 'vi') * (userSort.direction === 'asc' ? 1 : -1));
+        const maxPage = Math.max(1, Math.ceil(currentFilteredUsers.length / ITEMS_PER_PAGE));
+        if (userCurrentPage > maxPage) userCurrentPage = maxPage;
         renderTableUsers(currentFilteredUsers);
     }
 
@@ -1563,7 +1580,7 @@ window.QLTSPageDashboard.init = async function () {
     }
 
     function resetUserFilters() {
-        const su = document.getElementById('searchUserInput');
+        const su = document.getElementById('searchUserInput') || (document.getElementById('userTableBody') ? document.getElementById('searchInput') : null);
         const fd = document.getElementById('filterDepartment');
         if (su) su.value = '';
         if (fd) fd.value = '';
@@ -1588,7 +1605,8 @@ window.QLTSPageDashboard.init = async function () {
     }
 
     function isUserFilterOrSearchActive() {
-        const term = (document.getElementById('searchUserInput')?.value || '').trim();
+        const searchEl = document.getElementById('searchUserInput') || document.getElementById('searchInput');
+        const term = (searchEl?.value || '').trim();
         const deptId = document.getElementById('filterDepartment')?.value || '';
         return !!(term || deptId);
     }

@@ -270,6 +270,16 @@ window.openUserHandoverModal = function (userId, defaultMode) {
 
     window.updateUserHandoverReceiptMode(defaultMode || 'handover');
 
+    // Mở từ modal "Chi tiết nhân sự" / "Thiết bị đang giữ": đóng modal đó trước để không bị chồng
+    ['infoModal', 'assetDetailsModal'].forEach(mid => {
+        const el = document.getElementById(mid);
+        if (el && !el.classList.contains('hidden')) {
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+            el.setAttribute('aria-hidden', 'true');
+        }
+    });
+
     if (typeof openModal === 'function') {
         openModal('userHandoverReceiptModal');
     } else {
@@ -279,6 +289,72 @@ window.openUserHandoverModal = function (userId, defaultMode) {
             m.classList.add('flex');
         }
     }
+};
+
+// Xem nhanh thiết bị / license một nhân sự đang giữ (trang Nhân sự)
+window.openUserAssetsModal = function (userId) {
+    const modal = document.getElementById('assetDetailsModal');
+    if (!modal) return;
+    const allUsers = window.users || [];
+    const allAssets = window.assets || [];
+    const allLicenses = window.licenses || [];
+    const user = allUsers.find(u => String(u.id) === String(userId));
+    if (!user) return;
+    const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    const fmtDate = (d) => (d && typeof formatDateDisplay === 'function') ? formatDateDisplay(d) : (d || '—');
+    const statusBadge = (s) => {
+        const m = (window.STATUS_MAP || {})[s];
+        return m ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${m.classes}">${esc(m.text)}</span>` : esc(s || '—');
+    };
+    const sameUser = (x) => x.user_id != null && String(x.user_id) === String(user.id);
+    const uAssets = allAssets.filter(sameUser);
+    const uLicenses = allLicenses.filter(sameUser);
+
+    document.getElementById('assetModalUserName').textContent = user.name || '';
+    const avatar = document.getElementById('userAssetsAvatar');
+    if (avatar) avatar.src = user.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name || 'User')}&background=random`;
+    const dept = typeof user.department === 'object' ? (user.department && user.department.name) : user.department;
+    document.getElementById('userAssetsMeta').innerHTML = [
+        user.employee_code ? `<b class="font-mono">${esc(user.employee_code)}</b>` : '',
+        dept && dept !== '-' ? esc(dept) : '',
+        user.position ? esc(user.position) : '',
+        user.email ? esc(user.email) : '',
+        user.phone ? esc(user.phone) : ''
+    ].filter(Boolean).join(' · ');
+
+    document.getElementById('userAssetsCount').textContent = `(${uAssets.length})`;
+    document.getElementById('userDetail_AssetTableBody').innerHTML = uAssets.length
+        ? uAssets.map(a => {
+            const sum = a.agent_summary || {};
+            const spec = [sum.cpu, sum.ram ? 'RAM ' + sum.ram : '', sum.disk].filter(Boolean).join(' · ')
+                || String(a.config || '').split('\n')[0];
+            const q = encodeURIComponent(a.asset_code || a.name || '');
+            return `<tr class="hover:bg-slate-50 dark:hover:bg-slate-700/40">
+                <td class="px-3 py-2 whitespace-nowrap"><a href="assets.html?q=${q}" class="font-mono text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">${esc(a.asset_code || '—')}</a></td>
+                <td class="px-3 py-2"><div class="font-semibold text-slate-700 dark:text-slate-100">${esc(a.name)}</div>${spec ? `<div class="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[280px]" title="${esc(spec)}">${esc(spec)}</div>` : ''}${a.agent_hostname ? `<div class="text-[11px] text-sky-600 dark:text-sky-400"><i class="fa-solid fa-satellite-dish mr-1"></i>${esc(a.agent_hostname)}</div>` : ''}</td>
+                <td class="px-3 py-2 text-xs">${esc(a.category && a.category !== '-' ? a.category : '—')}</td>
+                <td class="px-3 py-2 text-xs font-mono">${esc(a.serial_number || a.serial || '—')}</td>
+                <td class="px-3 py-2 text-xs whitespace-nowrap">${esc(fmtDate(a.assigned_date))}</td>
+                <td class="px-3 py-2">${statusBadge(a.status)}</td>
+            </tr>`;
+        }).join('')
+        : '<tr><td colspan="6" class="px-3 py-6 text-center text-sm text-slate-400 italic">Không giữ thiết bị nào.</td></tr>';
+
+    document.getElementById('userLicensesCount').textContent = `(${uLicenses.length})`;
+    document.getElementById('userDetail_LicenseList').innerHTML = uLicenses.length
+        ? `<ul class="divide-y border rounded-lg dark:border-slate-700 dark:divide-slate-700">${uLicenses.map(l => `<li class="px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+                <span><b>${esc(l.key_type || 'License')}</b>${l.package_type ? ` <span class="text-xs text-slate-500">(${esc(l.package_type)})</span>` : ''}</span>
+                <span class="text-xs text-slate-500 dark:text-slate-400">${l.expiration_date ? 'Hết hạn ' + esc(fmtDate(l.expiration_date)) : 'Vĩnh viễn'}</span>
+            </li>`).join('')}</ul>`
+        : '<p class="text-sm text-slate-400 italic">Không giữ license nào.</p>';
+
+    const link = document.getElementById('userAssetsOpenAssetsLink');
+    if (link) link.href = 'assets.html?q=' + encodeURIComponent(user.name || '');
+    const handoverBtn = document.getElementById('userAssetsHandoverBtn');
+    if (handoverBtn) handoverBtn.dataset.id = user.id;
+
+    if (typeof window.openModal === 'function') window.openModal('assetDetailsModal');
+    else { modal.classList.remove('hidden'); modal.classList.add('flex'); }
 };
 
 // Lắng nghe sự kiện tick chọn tài sản cần đưa vào biên bản
@@ -340,11 +416,15 @@ window.QLTSPageLicense.init = async function () {
                 window.applyLicenseFilters();
             } else if (document.getElementById('assetTableBody')) {
                 window.applyAssetFilters();
+            } else if (document.getElementById('userTableBody')) {
+                window.userCurrentPage = 1;
+                window.applyUserFilters();
             }
         });
     }
-    document.getElementById('searchUserInput')?.addEventListener('input', window.applyUserFilters);
-    document.getElementById('filterDepartment')?.addEventListener('change', window.applyUserFilters);
+    const applyUserFiltersFromFirstPage = () => { window.userCurrentPage = 1; window.applyUserFilters(); };
+    document.getElementById('searchUserInput')?.addEventListener('input', applyUserFiltersFromFirstPage);
+    if (document.getElementById('userTableBody')) document.getElementById('filterDepartment')?.addEventListener('change', applyUserFiltersFromFirstPage);
     document.getElementById('filterLicenseType')?.addEventListener('change', window.applyLicenseFilters);
     document.getElementById('filterPackageType')?.addEventListener('change', window.applyLicenseFilters); // [MỚI] Thêm event listener
     document.getElementById('userExcelFileInput')?.addEventListener('change', window.handleUserFileSelect);
@@ -552,6 +632,11 @@ window.QLTSPageLicense.init = async function () {
         const userRow = t.closest('.user-row');
         if (userRow && !t.closest('button') && !t.closest('input') && !t.closest('a')) {
             const id = parseInt(userRow.dataset.id);
+            // Mở modal xem nhanh thiết bị / license đang giữ
+            if (document.getElementById('assetDetailsModal') && typeof window.openUserAssetsModal === 'function') {
+                window.openUserAssetsModal(id);
+                return;
+            }
             const user = users.find(u => u.id === id);
 
             if (user) {
@@ -1128,6 +1213,9 @@ window.QLTSPageLicense.init = async function () {
 
             else if (action === 'delete-user') { const userToDelete = users.find(user => user.id === id); const userName = userToDelete?.name || 'nhân viên'; if (assets.some(a => a.user_id === id) || licenses.some(l => l.user_id === id)) return showInfoModal("Không thể xóa user đang giữ tài sản/license!"); showConfirmationModal(`Xóa nhân viên "${userName}"?`, async () => { await supabaseClient.from('users').delete().eq('id', id); await addLog(id, 'USER', 'Xóa', `Tên: ${userName}; Email: ${userToDelete?.email || 'trống'}; Phòng ban: ${userToDelete?.department || 'trống'}`); await refreshApp(); }); }
             else if (action === 'edit-user') { const u = users.find(x => x.id === id); if (u) { document.getElementById('userId').value = u.id; document.getElementById('name').value = u.name; document.getElementById('email').value = u.email; document.getElementById('phone').value = u.phone || ''; document.getElementById('status').value = u.status; updateDropdowns(); document.getElementById('department').value = departments.find(d => d.name === u.department)?.id || ''; openModal('addUserModal'); } }
+            else if (action === 'view-user-assets') {
+                window.openUserAssetsModal(id);
+            }
             else if (action === 'scan-user') {
                 const u = users.find(x => x.id === id);
                 if (!u) return;

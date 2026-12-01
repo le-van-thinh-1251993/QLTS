@@ -565,6 +565,9 @@
                 if (e.key === 'Enter') {
                     const val = headerSearchInput.value.trim();
                     if (!val) return;
+                    // Trang có danh sách tự lọc theo ô này -> Enter không mở modal tìm kiếm toàn cục (tránh chồng modal)
+                    const localListIds = ['userTableBody', 'assetTableBody', 'licenseTableBody', 'maintenanceTableBody', 'stockCheckTableBody', 'activeAssignmentsTableBody', 'inventoryContent'];
+                    if (localListIds.some(id => document.getElementById(id))) { e.preventDefault(); return; }
                     // If current page doesn't have local search handler, open global search modal
                     const modal = document.getElementById('globalSearchModal');
                     if (modal) {
