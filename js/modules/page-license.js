@@ -425,6 +425,7 @@ window.QLTSPageLicense.init = async function () {
     const applyUserFiltersFromFirstPage = () => { window.userCurrentPage = 1; window.applyUserFilters(); };
     document.getElementById('searchUserInput')?.addEventListener('input', applyUserFiltersFromFirstPage);
     if (document.getElementById('userTableBody')) document.getElementById('filterDepartment')?.addEventListener('change', applyUserFiltersFromFirstPage);
+    document.getElementById('filterLicenseGroup')?.addEventListener('change', () => { window.refreshLicenseTypeFilter?.(); window.applyLicenseFilters(); });
     document.getElementById('filterLicenseType')?.addEventListener('change', window.applyLicenseFilters);
     document.getElementById('filterPackageType')?.addEventListener('change', window.applyLicenseFilters); // [MỚI] Thêm event listener
     document.getElementById('userExcelFileInput')?.addEventListener('change', window.handleUserFileSelect);
@@ -465,6 +466,8 @@ window.QLTSPageLicense.init = async function () {
     document.getElementById('filterLicenseUser')?.addEventListener('input', window.applyLicenseFilters);
     document.getElementById('filterLicenseUser')?.addEventListener('change', window.applyLicenseFilters);
     document.getElementById('clearLicenseFilters')?.addEventListener('click', () => {
+        if (document.getElementById('filterLicenseGroup')) document.getElementById('filterLicenseGroup').value = '';
+        window.refreshLicenseTypeFilter?.();
         if (document.getElementById('filterLicenseType')) document.getElementById('filterLicenseType').value = '';
         if (document.getElementById('filterPackageType')) document.getElementById('filterPackageType').value = '';
         if (document.getElementById('filterLicenseStatus')) document.getElementById('filterLicenseStatus').value = '';
@@ -1283,7 +1286,7 @@ window.QLTSPageLicense.init = async function () {
             }
             else if (action === 'edit-dept') { document.getElementById('deptName').value = actionBtn.dataset.name; document.getElementById('deptId').value = id; document.getElementById('cancelDeptEdit').classList.remove('hidden'); }
             else if (action === 'delete-lic-type') { const typeName = licenseTypes.find(t => t.id === id)?.name || ''; showConfirmationModal("Xóa loại key?", async () => { await supabaseClient.from('license_types').delete().eq('id', id); await addLog(id, 'LICENSE_TYPE', 'Xóa', typeName); await refreshApp(); renderLists(); }); }
-            else if (action === 'edit-lic-type') { document.getElementById('licenseTypeName').value = actionBtn.dataset.name; document.getElementById('licenseTypeId').value = id; document.getElementById('btnCancelLicenseTypeEdit').classList.remove('hidden'); }
+            else if (action === 'edit-lic-type') { document.getElementById('licenseTypeName').value = actionBtn.dataset.name; document.getElementById('licenseTypeId').value = id; if (document.getElementById('licenseTypeGroup')) document.getElementById('licenseTypeGroup').value = (licenseTypes.find(t => t.id === id) || {}).group || ''; document.getElementById('btnCancelLicenseTypeEdit').classList.remove('hidden'); }
             else if (action === 'delete-supplier') {
                 const supplierName = suppliers.find(s => s.id === id)?.name || '';
                 if (assets.some(a => a.supplier_id === id)) {

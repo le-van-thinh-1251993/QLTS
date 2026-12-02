@@ -917,6 +917,38 @@ select:focus {
     border-color: #cbd5e1;
 }
 
+/* Văn bản hành chính: chữ luôn đen rõ (kể cả khi bật Dark Mode – quy tắc dark mode đổi chữ xám sang màu sáng
+   làm chữ trên nền trắng bị mờ). ":not(#doc-x)" nâng độ ưu tiên để thắng các quy tắc .dark .text-slate-*.
+   Giữ màu xanh/đỏ có chủ đích (số liệu khớp/thiếu trong biên bản kiểm kê). */
+.official-document-preview,
+.official-document-preview *:not(#doc-x):not([style*="#15803d"]):not([style*="#b91c1c"]) {
+    color: #000 !important;
+}
+.official-document-preview th {
+    background-color: #f1f5f9 !important;
+}
+
+/* Chế độ chỉnh sửa trực tiếp nội dung biên bản trước khi in */
+.official-document-preview.doc-editing {
+    outline: 2px dashed #f59e0b;
+    outline-offset: -6px;
+    cursor: text;
+}
+.official-document-preview.doc-editing p:hover,
+.official-document-preview.doc-editing td:hover,
+.official-document-preview.doc-editing span:hover,
+.official-document-preview.doc-editing h2:hover {
+    background-color: #fef9c3;
+}
+.official-document-preview.doc-editing :focus {
+    outline: none;
+}
+@media print {
+    .official-document-preview.doc-editing { outline: none !important; }
+    .official-document-preview.doc-editing * { background-color: transparent !important; }
+    .official-document-preview.doc-editing th { background-color: #f1f5f9 !important; }
+}
+
 /* ================================================================== */
 /* INTERACTIVE NETWORK TOPOLOGY CANVAS                               */
 /* ================================================================== */

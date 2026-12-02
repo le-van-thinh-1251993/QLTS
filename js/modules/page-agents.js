@@ -816,6 +816,19 @@
         </table></div>`;
     }
 
+    // Máy cài Windows bằng ghost (không sysprep) trùng mã với máy khác: server đã tách riêng theo MAC/ổ cứng
+    function cloneNotice(d) {
+        const nameOf = id => {
+            const x = (state.devices || []).find(v => v.device_id === id);
+            return x && x.report && x.report.system && x.report.system.hostname ? x.report.system.hostname : id;
+        };
+        const siblings = (state.devices || []).filter(v => v.device_id !== d.device_id &&
+            ((d.clone_of && (v.device_id === d.clone_of || v.clone_of === d.clone_of)) || v.clone_of === d.device_id));
+        if (!d.clone_of && !siblings.length && !d.clone_conflict) return '';
+        const names = siblings.map(v => esc(nameOf(v.device_id))).join(', ');
+        return `<p class="mt-1 text-[11px] text-amber-700 dark:text-amber-300"><i class="fa-solid fa-clone mr-1"></i>Windows cài bằng ghost/clone, trùng mã máy (MachineGuid)${names ? ' với: <b>' + names + '</b>' : ' với máy khác'}. Hệ thống đã tách riêng theo MAC và serial ổ cứng.</p>`;
+    }
+
     function renderDetail() {
         if (!state.detail) return;
         const d = state.detail.device;
@@ -833,6 +846,7 @@
                     <div class="flex flex-wrap items-center gap-2"><h3 class="text-lg font-bold text-slate-800 dark:text-slate-100">${esc(s.hostname)}</h3>${statusDot(d)}
                         ${asset ? `<a href="assets.html?q=${encodeURIComponent(asset.asset_code || asset.name)}" class="px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300 hover:underline"><i class="fa-solid fa-link mr-1"></i>${esc(asset.asset_code)}</a>` : ''}</div>
                     <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${esc(core.brandLabel(r))}${s.serial ? ' · SN ' + esc(s.serial) : ''} · Cập nhật ${esc(fmtDateTime(d.last_seen))}</p>
+                    ${cloneNotice(d)}
                 </div>
             </div>
             <div class="flex flex-wrap items-center gap-2">

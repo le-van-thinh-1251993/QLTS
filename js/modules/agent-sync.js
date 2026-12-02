@@ -151,9 +151,30 @@
         return assets.find(a => a.agent_device_id && String(a.agent_device_id).toLowerCase() === device.device_id);
     }
 
-    function findAssetBySerial(device, assets) {
-        const serial = norm(core.summarize(device.report).serial);
-        if (!serial || serial.length < 4) return null;
+    // Serial bo mạch giả/trùng (Huananzhi "HNZ-...", "MB-...", "Default string"...): nhiều máy cùng một serial
+    // -> không dùng để ghép tài sản hay ghi vào tài sản, tránh gắn nhầm máy.
+    const GENERIC_SERIAL_RE = /^(HNZ-\d{8,}|MB-\d{8,}|DEFAULTSTRING|TOBEFILLEDBYO\.?E\.?M\.?|SYSTEMSERIALNUMBER|NONE|N\/A|0+|1234567890|123456789|O\.?E\.?M)$/i;
+
+    function sharedSerialSet(devices) {
+        const count = {};
+        (devices || []).forEach(d => {
+            const sn = norm(d && d.report && core.summarize(d.report).serial);
+            if (sn) count[sn] = (count[sn] || 0) + 1;
+        });
+        return new Set(Object.keys(count).filter(k => count[k] > 1));
+    }
+
+    function usableSerial(device, ctx) {
+        const raw = core.summarize(device.report).serial;
+        const sn = norm(raw);
+        if (!sn || sn.length < 4 || GENERIC_SERIAL_RE.test(sn)) return '';
+        if (ctx && ctx.sharedSerials && ctx.sharedSerials.has(sn)) return '';
+        return raw;
+    }
+
+    function findAssetBySerial(device, assets, ctx) {
+        const serial = norm(usableSerial(device, ctx));
+        if (!serial) return null;
         return assets.find(a => !a.agent_device_id && (norm(a.serial_number) === serial || norm(a.serial) === serial)) || null;
     }
 
@@ -226,7 +247,7 @@
             user_name: '',
             status: 'Stock',
             brand: safe(core.brandLabel(r)),
-            serial_number: safe(s.serial),
+            serial_number: safe(usableSerial(device, ctx)),
             notes: safe(`Tự động thêm bởi Windows Agent (${s.hostname || device.device_id})`)
         }, agentFields(device));
         const res = await LocalDB.from('assets').insert(record);
@@ -236,7 +257,7 @@
         const map = readJson(CREATED_MAP_KEY, {}) || {};
         map[device.device_id] = created.id;
         writeJson(CREATED_MAP_KEY, map);
-        await addHistory(created.id, 'Agent: Thêm tài sản', safe(`Tự động thêm từ Windows Agent — máy ${s.hostname}, serial ${s.serial || 'N/A'}`));
+        await addHistory(created.id, 'Agent: Thêm tài sản', safe(`Tự động thêm từ Windows Agent — máy ${s.hostname}, serial ${usableSerial(device, ctx) || 'N/A (serial bo mạch trùng/không có)'}`));
         return created;
     }
 
@@ -246,7 +267,8 @@
         const fields = agentFields(device);
         const patch = Object.assign({}, fields);
         if (options.updateConfig) patch.config = safe(core.buildConfigText(r));
-        if (s.serial && !asset.serial_number) patch.serial_number = safe(s.serial);
+        const sn = usableSerial(device, ctx);
+        if (sn && !asset.serial_number) patch.serial_number = safe(sn);
         if (!asset.brand) patch.brand = safe(core.brandLabel(r));
 
         const changes = asset.agent_fp ? core.diffFingerprint(asset.agent_fp, fields.agent_fp) : [];
@@ -394,6 +416,7 @@
         const opts = options || {};
         const settings = getSettings();
         const ctx = await loadContext();
+        ctx.sharedSerials = sharedSerialSet(devices);
         const createdMap = readJson(CREATED_MAP_KEY, {}) || {};
         const result = { created: [], linked: [], updated: 0, changes: [] };
 
@@ -403,7 +426,7 @@
             let asset = findLinkedAsset(device, ctx.assets);
             let justLinked = false;
             if (!asset) {
-                asset = findAssetBySerial(device, ctx.assets);
+                asset = findAssetBySerial(device, ctx.assets, ctx);
                 if (asset) {
                     justLinked = true;
                     result.linked.push({ device_id: device.device_id, asset });

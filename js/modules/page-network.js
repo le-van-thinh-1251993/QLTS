@@ -428,7 +428,7 @@
                                 </span>
                                 <span>${this.escapeHtml(w.ssid)}</span>
                             </div>
-                            <div class="text-[11px] text-slate-400 mt-0.5">${this.escapeHtml(w.security || 'WPA2 Personal')}</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">${this.escapeHtml(w.security || 'Chưa rõ bảo mật')}</div>
                         </td>
                         <td class="p-3">
                             <div class="flex items-center gap-1.5 font-mono text-xs text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800/80 px-2.5 py-1 rounded-md max-w-fit border border-slate-200 dark:border-slate-700">
@@ -443,7 +443,7 @@
                         </td>
                         <td class="p-3">
                             <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-sky-50 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
-                                ${this.escapeHtml(w.band || '5GHz')}
+                                ${this.escapeHtml(w.band || 'Chưa rõ băng tần')}
                             </span>
                         </td>
                         <td class="p-3">
@@ -462,7 +462,7 @@
                         <td class="p-3">
                             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${w.status === 'Active' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300'}">
                                 <span class="w-1.5 h-1.5 rounded-full ${w.status === 'Active' ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
-                                <span>${w.status === 'Active' ? 'Hoạt động' : 'Tạm ngưng'}</span>
+                                <span>${w.status === 'Active' ? 'Hoạt động' : (w.status ? 'Tạm ngưng' : 'Chưa xác nhận')}</span>
                             </span>
                         </td>
                         <td class="p-3 text-right whitespace-nowrap">
@@ -530,7 +530,7 @@
                         </td>
                         <td class="p-3 text-center">
                             <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-mono">
-                                ${this.escapeHtml(n.protocol || 'TCP')}
+                                ${this.escapeHtml(n.protocol || 'Chưa rõ')}
                             </span>
                         </td>
                         <td class="p-3 text-slate-700 dark:text-slate-300">
@@ -542,7 +542,7 @@
                         <td class="p-3">
                             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${n.status === 'Active' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300'}">
                                 <span class="w-1.5 h-1.5 rounded-full ${n.status === 'Active' ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
-                                <span>${n.status === 'Active' ? 'Đang mở' : 'Tạm đóng'}</span>
+                                <span>${n.status === 'Active' ? 'Đang mở' : (n.status ? 'Tạm đóng' : 'Chưa xác nhận')}</span>
                             </span>
                         </td>
                         <td class="p-3 text-right whitespace-nowrap">
@@ -604,7 +604,7 @@
                         </td>
                         <td class="p-3">
                             <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                                ${this.escapeHtml(r.connection_type || 'VPN')}
+                                ${this.escapeHtml(r.connection_type || 'Chưa rõ loại')}
                             </span>
                         </td>
                         <td class="p-3 font-mono text-xs text-indigo-600 dark:text-indigo-400 font-semibold">
@@ -634,7 +634,7 @@
                         <td class="p-3">
                             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${r.status === 'Active' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300'}">
                                 <span class="w-1.5 h-1.5 rounded-full ${r.status === 'Active' ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
-                                <span>${r.status === 'Active' ? 'Hoạt động' : 'Tạm khóa'}</span>
+                                <span>${r.status === 'Active' ? 'Hoạt động' : (r.status ? 'Tạm khóa' : 'Chưa xác nhận')}</span>
                             </span>
                         </td>
                         <td class="p-3 text-right whitespace-nowrap">
@@ -780,7 +780,7 @@
                             </div>
                             <div class="flex items-center gap-2">
                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${roleBadge}">
-                                    ${this.escapeHtml(l.line_role || 'Chính')}
+                                    ${this.escapeHtml(l.line_role || 'Chưa rõ vai trò')}
                                 </span>
                                 <div class="flex items-center">
                                     <button onclick="QLTSPageNetwork.openEditLineModal(${l.id})" class="text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 p-1 rounded hover:bg-indigo-50 dark:hover:bg-slate-700 transition-colors" title="Chỉnh sửa">
@@ -795,7 +795,7 @@
 
                         <div class="grid grid-cols-2 gap-3 text-xs pt-3 border-t border-slate-100 dark:border-slate-700">
                             <div>
-                                <span class="text-[11px] text-slate-400 block">IP WAN Tĩnh:</span>
+                                <span class="text-[11px] text-slate-400 block">IP WAN:</span>
                                 <span class="font-mono font-bold text-indigo-600 dark:text-indigo-400">${this.escapeHtml(l.wan_ip || '—')}</span>
                             </div>
                             <div>
@@ -808,7 +808,7 @@
                             </div>
                             <div>
                                 <span class="text-[11px] text-slate-400 block">Cổng Router:</span>
-                                <span class="font-semibold text-slate-600 dark:text-slate-300">${this.escapeHtml(l.router_port || 'WAN 1')}</span>
+                                <span class="font-semibold text-slate-600 dark:text-slate-300">${this.escapeHtml(l.router_port || '—')}</span>
                             </div>
                             <div>
                                 <span class="text-[11px] text-slate-400 block">Hotline Kỹ thuật:</span>
@@ -816,9 +816,9 @@
                             </div>
                             <div>
                                 <span class="text-[11px] text-slate-400 block">Trạng thái:</span>
-                                <span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                                    <span class="w-2 h-2 rounded-full bg-emerald-500 pulse-online"></span>
-                                    <span>Hoạt động 100%</span>
+                                <span class="inline-flex items-center gap-1 text-[11px] font-bold ${l.status === 'Active' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'}">
+                                    <span class="w-2 h-2 rounded-full ${l.status === 'Active' ? 'bg-emerald-500 pulse-online' : 'bg-slate-400'}"></span>
+                                    <span>${l.status === 'Active' ? 'Đang hoạt động' : (l.status ? 'Tạm ngưng' : 'Chưa xác nhận')}</span>
                                 </span>
                             </div>
                         </div>
@@ -1237,8 +1237,8 @@
                     title.innerHTML = '<i class="fa-solid fa-pen-to-square text-indigo-500"></i><span>Chỉnh sửa Mạng Wi-Fi</span>';
                     document.getElementById('wifiSsid').value = item.ssid || '';
                     document.getElementById('wifiPassword').value = item.password || '';
-                    document.getElementById('wifiBand').value = item.band || '5GHz';
-                    document.getElementById('wifiType').value = item.network_type || 'Nội bộ';
+                    document.getElementById('wifiBand').value = item.band || '';
+                    document.getElementById('wifiType').value = item.network_type || '';
                     document.getElementById('wifiVlan').value = item.vlan || '';
                     document.getElementById('wifiDevice').value = item.device_name || '';
                     document.getElementById('wifiLocation').value = item.location || '';
@@ -1258,14 +1258,14 @@
                 ssid: document.getElementById('wifiSsid').value.trim(),
                 password: document.getElementById('wifiPassword').value.trim(),
                 band: document.getElementById('wifiBand').value,
-                security: 'WPA2/WPA3 Personal',
+                security: (id && this.cache.wifis.find(w => String(w.id) === String(id))?.security) || '',
                 network_type: document.getElementById('wifiType').value,
                 vlan: document.getElementById('wifiVlan').value.trim(),
                 device_name: document.getElementById('wifiDevice').value.trim(),
                 location: document.getElementById('wifiLocation').value.trim(),
                 notes: document.getElementById('wifiNotes').value.trim(),
                 asset_id: Number(document.getElementById('wifiAssetId')?.value) || null,
-                status: 'Active'
+                status: id ? (this.cache.wifis.find(w => String(w.id) === String(id))?.status ?? 'Active') : 'Active'
             };
 
             const db = window.LocalDB || (typeof LocalDB !== 'undefined' ? LocalDB : null);
@@ -1307,8 +1307,8 @@
                     document.getElementById('natWanPort').value = item.wan_port || '';
                     document.getElementById('natLanIp').value = item.lan_ip || '';
                     document.getElementById('natLanPort').value = item.lan_port || '';
-                    document.getElementById('natProtocol').value = item.protocol || 'TCP';
-                    document.getElementById('natStatus').value = item.status || 'Active';
+                    document.getElementById('natProtocol').value = item.protocol || '';
+                    document.getElementById('natStatus').value = item.status || '';
                     document.getElementById('natTargetDevice').value = item.target_device || '';
                     document.getElementById('natPurpose').value = item.purpose || '';
                     if (document.getElementById('natAssetId')) document.getElementById('natAssetId').value = item.asset_id || '';
@@ -1385,12 +1385,12 @@
                 if (item) {
                     title.innerHTML = '<i class="fa-solid fa-pen-to-square text-amber-500"></i><span>Chỉnh sửa Kết nối VPN / Remote</span>';
                     document.getElementById('remoteName').value = item.name || '';
-                    document.getElementById('remoteType').value = item.connection_type || 'SSL-VPN';
+                    document.getElementById('remoteType').value = item.connection_type || '';
                     document.getElementById('remoteAddress').value = item.address || '';
                     document.getElementById('remoteUsername').value = item.username || '';
                     document.getElementById('remoteSecret').value = item.secret_masked || '';
                     document.getElementById('remoteOwner').value = item.owner || '';
-                    document.getElementById('remoteStatus').value = item.status || 'Active';
+                    document.getElementById('remoteStatus').value = item.status || '';
                     document.getElementById('remoteNotes').value = item.notes || '';
                     if (document.getElementById('remoteAssetId')) document.getElementById('remoteAssetId').value = item.asset_id || '';
                 }
@@ -1451,7 +1451,7 @@
                 if (item) {
                     title.innerHTML = '<i class="fa-solid fa-pen-to-square text-emerald-500"></i><span>Chỉnh sửa Mục tiêu Giám sát</span>';
                     document.getElementById('pingName').value = item.name || '';
-                    document.getElementById('pingType').value = item.target_type || 'Router';
+                    document.getElementById('pingType').value = item.target_type || '';
                     document.getElementById('pingAddress').value = item.address || '';
                     document.getElementById('pingPort').value = item.port || '80';
                     document.getElementById('pingLocation').value = item.location || '';
@@ -1734,13 +1734,6 @@
             return this.cache.assets.find(a => Number(a.id) === Number(assetId)) || null;
         },
 
-        getNodeTarget(nodeKey) {
-            const typeMap = { router: 'Router', switch: 'Switch', nas: 'Server', camera: 'Camera' };
-            const targetType = typeMap[nodeKey];
-            if (!targetType) return null;
-            return this.cache.targets.find(target => target.target_type === targetType) || null;
-        },
-
         getCompatibleNodeAsset(target, nodeKey) {
             const asset = this.getAssetInfo(target?.asset_id);
             if (!asset) return null;
@@ -1972,14 +1965,14 @@
 
             document.getElementById('lineId').value = line.id;
             document.getElementById('lineName').value = line.name || '';
-            document.getElementById('lineProvider').value = line.provider || 'Viettel';
-            document.getElementById('lineRole').value = line.line_role || 'Primary (Chính)';
+            document.getElementById('lineProvider').value = line.provider || '';
+            document.getElementById('lineRole').value = line.line_role || '';
             document.getElementById('lineWanIp').value = line.wan_ip || '';
             document.getElementById('lineBandwidth').value = line.bandwidth || '';
             document.getElementById('lineContractNo').value = line.contract_no || '';
             document.getElementById('lineRouterPort').value = line.router_port || '';
             document.getElementById('lineHotline').value = line.hotline || '';
-            document.getElementById('lineStatus').value = line.status || 'Active';
+            document.getElementById('lineStatus').value = line.status || '';
             document.getElementById('lineNotes').value = line.notes || '';
 
             document.getElementById('modalLineTitle').querySelector('span').textContent = 'Chỉnh sửa Đường truyền WAN';
@@ -2038,243 +2031,57 @@
             const subEl = document.getElementById('nodeDetailSubtitle');
             const iconEl = document.getElementById('nodeDetailIcon');
             const bodyEl = document.getElementById('nodeDetailBody');
-            if (!bodyEl) return;
+            const node = this.topologyState.nodes.find(n => n.id === nodeKey);
+            if (!bodyEl || !node) return;
 
-            switch (nodeKey) {
-                case 'wan1': {
-                    const line = this.cache.lines.find(l => l.line_role && l.line_role.includes('Primary')) || this.cache.lines[0];
-                    titleEl.textContent = line?.name || 'Đường truyền Viettel FTTH (Chính)';
-                    subEl.textContent = `${line?.provider || 'Viettel'} • ${line?.bandwidth || '300 Mbps'}`;
-                    iconEl.innerHTML = '<i class="fa-solid fa-tower-broadcast text-rose-500"></i>';
-                    bodyEl.innerHTML = `
-                        <div class="space-y-3 text-xs">
-                            <div class="p-3 bg-rose-50 dark:bg-rose-950/40 rounded-lg border border-rose-200 dark:border-rose-900">
-                                <span class="text-[11px] text-rose-700 dark:text-rose-300 font-bold uppercase block mb-1">Cấu hình WAN</span>
-                                <div class="grid grid-cols-2 gap-2 text-slate-700 dark:text-slate-300">
-                                    <div>IP WAN Tĩnh: <strong class="font-mono text-indigo-600 dark:text-indigo-400">${line?.wan_ip || '113.190.45.120'}</strong></div>
-                                    <div>Gateway: <strong class="font-mono">${line?.gateway || '113.190.45.1'}</strong></div>
-                                    <div>DNS Server: <strong class="font-mono">${line?.dns || '203.113.131.1, 8.8.8.8'}</strong></div>
-                                    <div>Cổng Router: <strong>${line?.router_port || 'WAN 1 (Gigabit)'}</strong></div>
-                                </div>
-                            </div>
-                            <div class="p-3 bg-slate-50 dark:bg-slate-700/40 rounded-lg border dark:border-slate-700">
-                                <span class="text-[11px] text-slate-400 block mb-1">Thông tin Hợp đồng & Hỗ trợ</span>
-                                <div class="grid grid-cols-2 gap-2">
-                                    <div>Số hợp đồng: <strong>${line?.contract_no || 'VT-NDM-2024-08'}</strong></div>
-                                    <div>Hotline kỹ thuật: <strong class="text-emerald-600">${line?.hotline || '1800 8000'}</strong></div>
-                                </div>
-                            </div>
-                            <p class="text-slate-500 dark:text-slate-400 text-[11px]">${line?.notes || 'Đường truyền ưu tiên cao nhất phục vụ toàn bộ kết nối làm việc và VPN.'}</p>
-                        </div>
-                    `;
-                    break;
-                }
-                case 'wan2': {
-                    const line = this.cache.lines.find(l => l.line_role && l.line_role.includes('Backup')) || this.cache.lines[1];
-                    titleEl.textContent = line?.name || 'Đường truyền FPT Backup (Dự phòng)';
-                    subEl.textContent = `${line?.provider || 'FPT Telecom'} • ${line?.bandwidth || '250 Mbps'}`;
-                    iconEl.innerHTML = '<i class="fa-solid fa-tower-broadcast text-orange-500"></i>';
-                    bodyEl.innerHTML = `
-                        <div class="space-y-3 text-xs">
-                            <div class="p-3 bg-orange-50 dark:bg-orange-950/40 rounded-lg border border-orange-200 dark:border-orange-900">
-                                <span class="text-[11px] text-orange-700 dark:text-orange-300 font-bold uppercase block mb-1">Cấu hình Failover</span>
-                                <div class="grid grid-cols-2 gap-2 text-slate-700 dark:text-slate-300">
-                                    <div>IP WAN Tĩnh: <strong class="font-mono text-indigo-600 dark:text-indigo-400">${line?.wan_ip || '1.55.88.92'}</strong></div>
-                                    <div>Gateway: <strong class="font-mono">${line?.gateway || '1.55.88.1'}</strong></div>
-                                    <div>DNS Server: <strong class="font-mono">${line?.dns || '210.245.24.20'}</strong></div>
-                                    <div>Cổng Router: <strong>${line?.router_port || 'WAN 2 (Gigabit)'}</strong></div>
-                                </div>
-                            </div>
-                            <div class="p-3 bg-slate-50 dark:bg-slate-700/40 rounded-lg border dark:border-slate-700">
-                                <span class="text-[11px] text-slate-400 block mb-1">Thông tin Hợp đồng & Hỗ trợ</span>
-                                <div class="grid grid-cols-2 gap-2">
-                                    <div>Số hợp đồng: <strong>${line?.contract_no || 'FPT-NDM-2024-11'}</strong></div>
-                                    <div>Hotline kỹ thuật: <strong class="text-emerald-600">${line?.hotline || '1900 6600'}</strong></div>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                    break;
-                }
-                case 'router': {
-                    const target = this.cache.targets.find(t => t.target_type === 'Router') || {};
-                    const asset = this.getCompatibleNodeAsset(target, 'router');
-                    titleEl.textContent = "Router DrayTek Vigor 2927 (Core Gateway)";
-                    subEl.textContent = "IP Gateway: 192.168.1.1 • Dual-WAN Load Balance & NAT Firewall";
-                    iconEl.innerHTML = '<i class="fa-solid fa-server text-indigo-500"></i>';
-                    bodyEl.innerHTML = `
-                        <div class="space-y-3 text-xs">
-                            <div class="p-3 bg-indigo-50 dark:bg-indigo-950/40 rounded-lg border border-indigo-200 dark:border-indigo-800">
-                                <span class="text-[11px] text-indigo-700 dark:text-indigo-300 font-bold uppercase block mb-1">Thông số hoạt động</span>
-                                <div class="grid grid-cols-2 gap-2 text-slate-700 dark:text-slate-300">
-                                    <div>Cổng LAN: <strong class="font-mono">192.168.1.1 /24</strong></div>
-                                    <div>DHCP Range: <strong class="font-mono">192.168.1.50 - 240</strong></div>
-                                    <div>NAT Rules đang mở: <strong>${this.cache.nats.length} quy tắc</strong></div>
-                                    <div>Kênh VPN hỗ trợ: <strong>SSL, WireGuard, IPsec</strong></div>
-                                </div>
-                            </div>
-                            ${asset ? `
-                            <div class="p-3 bg-slate-50 dark:bg-slate-700/40 rounded-lg border dark:border-slate-700">
-                                <span class="text-[11px] text-slate-400 block mb-1">Tài sản liên kết trong kho</span>
-                                <div class="flex items-center justify-between">
-                                    <div>
-                                        <span class="font-mono font-bold text-indigo-600 dark:text-indigo-400">[${asset.code || 'TS-' + asset.id}]</span>
-                                        <strong class="ml-1">${asset.name}</strong>
-                                        <div class="text-[11px] text-slate-500">${asset.location || 'Tủ Rack Tầng 2'}</div>
-                                    </div>
-                                    <button onclick="QLTSPageNetwork.openAssetQuickView(${asset.id})" class="px-2.5 py-1 bg-indigo-600 text-white rounded text-xs font-semibold">Xem tài sản</button>
-                                </div>
-                            </div>` : ''}
-                        </div>
-                    `;
-                    break;
-                }
-                case 'switch': {
-                    const target = this.cache.targets.find(t => t.target_type === 'Switch') || {};
-                    const asset = this.getCompatibleNodeAsset(target, 'switch');
-                    titleEl.textContent = "Core Switch Ruijie RG-NBS3100-24GT4SFP";
-                    subEl.textContent = "IP Quản lý: 192.168.1.2 • 24 Port Gigabit PoE (370W) + 4 SFP Uplink";
-                    iconEl.innerHTML = '<i class="fa-solid fa-network-wired text-sky-500"></i>';
-                    bodyEl.innerHTML = `
-                        <div class="space-y-3 text-xs">
-                            <div class="p-3 bg-sky-50 dark:bg-sky-950/40 rounded-lg border border-sky-200 dark:border-sky-800">
-                                <span class="text-[11px] text-sky-700 dark:text-sky-300 font-bold uppercase block mb-1">Cấu hình VLAN Trunking</span>
-                                <div class="grid grid-cols-2 gap-2 text-slate-700 dark:text-slate-300">
-                                    <div>VLAN 10: <strong>Nội bộ nhân viên (LAN)</strong></div>
-                                    <div>VLAN 20: <strong>Mạng Khách (Guest Isolate)</strong></div>
-                                    <div>VLAN 30: <strong>Camera & NVR an ninh</strong></div>
-                                    <div>PoE Budget: <strong>370W cấp điện AP & Cam</strong></div>
-                                </div>
-                            </div>
-                            ${asset ? `
-                            <div class="p-3 bg-slate-50 dark:bg-slate-700/40 rounded-lg border dark:border-slate-700">
-                                <span class="text-[11px] text-slate-400 block mb-1">Tài sản liên kết trong kho</span>
-                                <div class="flex items-center justify-between">
-                                    <div>
-                                        <span class="font-mono font-bold text-sky-600 dark:text-sky-400">[${asset.code || 'TS-' + asset.id}]</span>
-                                        <strong class="ml-1">${asset.name}</strong>
-                                        <div class="text-[11px] text-slate-500">${asset.location || 'Tủ Rack Tầng 2'}</div>
-                                    </div>
-                                    <button onclick="QLTSPageNetwork.openAssetQuickView(${asset.id})" class="px-2.5 py-1 bg-sky-600 text-white rounded text-xs font-semibold">Xem tài sản</button>
-                                </div>
-                            </div>` : ''}
-                        </div>
-                    `;
-                    break;
-                }
-                case 'nas': {
-                    const target = this.cache.targets.find(t => t.name && t.name.includes('NAS')) || {};
-                    const asset = this.getCompatibleNodeAsset(target, 'nas');
-                    titleEl.textContent = "Máy chủ NAS Synology DS920+";
-                    subEl.textContent = "IP: 192.168.1.250 • Dung lượng 40TB RAID 5 • File Media Server";
-                    iconEl.innerHTML = '<i class="fa-solid fa-hard-drive text-purple-500"></i>';
-                    bodyEl.innerHTML = `
-                        <div class="space-y-3 text-xs">
-                            <div class="p-3 bg-purple-50 dark:bg-purple-950/40 rounded-lg border border-purple-200 dark:border-purple-800">
-                                <span class="text-[11px] text-purple-700 dark:text-purple-300 font-bold uppercase block mb-1">Dịch vụ & Lưu trữ</span>
-                                <div class="grid grid-cols-2 gap-2 text-slate-700 dark:text-slate-300">
-                                    <div>Quản trị DSM: <strong class="font-mono">Port 5000 / 5001 (SSL)</strong></div>
-                                    <div>Chia sẻ file: <strong class="font-mono">SMB / NFS / Synology Drive</strong></div>
-                                    <div>Backup tự động: <strong>Hàng ngày 02:00 AM</strong></div>
-                                    <div>Trạng thái RAID: <strong class="text-emerald-600">Healthy (4 x 10TB)</strong></div>
-                                </div>
-                            </div>
-                            ${asset ? `
-                            <div class="p-3 bg-slate-50 dark:bg-slate-700/40 rounded-lg border dark:border-slate-700">
-                                <span class="text-[11px] text-slate-400 block mb-1">Tài sản liên kết trong kho</span>
-                                <div class="flex items-center justify-between">
-                                    <div>
-                                        <span class="font-mono font-bold text-purple-600 dark:text-purple-400">[${asset.code || 'TS-' + asset.id}]</span>
-                                        <strong class="ml-1">${asset.name}</strong>
-                                        <div class="text-[11px] text-slate-500">${asset.location || 'Tủ Rack Tầng 2'}</div>
-                                    </div>
-                                    <button onclick="QLTSPageNetwork.openAssetQuickView(${asset.id})" class="px-2.5 py-1 bg-purple-600 text-white rounded text-xs font-semibold">Xem tài sản</button>
-                                </div>
-                            </div>` : ''}
-                        </div>
-                    `;
-                    break;
-                }
-                case 'camera': {
-                    const target = this.cache.targets.find(t => t.name && t.name.includes('Camera')) || {};
-                    const asset = this.getCompatibleNodeAsset(target, 'camera');
-                    titleEl.textContent = "Đầu ghi Camera NVR Hikvision 32 Kênh";
-                    subEl.textContent = "IP: 192.168.1.200 • Port 8000 (Stream), Port 80 (Web) • VLAN 30";
-                    iconEl.innerHTML = '<i class="fa-solid fa-video text-emerald-500"></i>';
-                    bodyEl.innerHTML = `
-                        <div class="space-y-3 text-xs">
-                            <div class="p-3 bg-emerald-50 dark:bg-emerald-950/40 rounded-lg border border-emerald-200 dark:border-emerald-800">
-                                <span class="text-[11px] text-emerald-700 dark:text-emerald-300 font-bold uppercase block mb-1">Hạ tầng Giám sát</span>
-                                <div class="grid grid-cols-2 gap-2 text-slate-700 dark:text-slate-300">
-                                    <div>Số lượng Camera: <strong>16 Camera IP PoE</strong></div>
-                                    <div>Lưu trữ NVR: <strong>2 x 6TB WD Purple (Ghi 30 ngày)</strong></div>
-                                    <div>NAT Remote Stream: <strong class="text-indigo-600">Port 8000 -> 113.190.45.120</strong></div>
-                                    <div>VLAN Cách ly: <strong>VLAN 30 (Không thông LAN 10)</strong></div>
-                                </div>
-                            </div>
-                            ${asset ? `
-                            <div class="p-3 bg-slate-50 dark:bg-slate-700/40 rounded-lg border dark:border-slate-700">
-                                <span class="text-[11px] text-slate-400 block mb-1">Tài sản liên kết trong kho</span>
-                                <div class="flex items-center justify-between">
-                                    <div>
-                                        <span class="font-mono font-bold text-emerald-600 dark:text-emerald-400">[${asset.code || 'TS-' + asset.id}]</span>
-                                        <strong class="ml-1">${asset.name}</strong>
-                                        <div class="text-[11px] text-slate-500">${asset.location || 'Phòng An ninh'}</div>
-                                    </div>
-                                    <button onclick="QLTSPageNetwork.openAssetQuickView(${asset.id})" class="px-2.5 py-1 bg-emerald-600 text-white rounded text-xs font-semibold">Xem tài sản</button>
-                                </div>
-                            </div>` : ''}
-                        </div>
-                    `;
-                    break;
-                }
-                case 'wifi-ap': {
-                    titleEl.textContent = "Hệ thống Access Point Ruijie Wi-Fi 6";
-                    subEl.textContent = "4 Bộ phát Ruijie RG-RAP2260(E) PoE tại Tầng 1, Tầng 2, Tầng 3, Tầng 4";
-                    iconEl.innerHTML = '<i class="fa-solid fa-wifi text-blue-500"></i>';
-                    bodyEl.innerHTML = `
-                        <div class="space-y-3 text-xs">
-                            <div class="p-3 bg-blue-50 dark:bg-blue-950/40 rounded-lg border border-blue-200 dark:border-blue-800">
-                                <span class="text-[11px] text-blue-700 dark:text-blue-300 font-bold uppercase block mb-1">Cấu hình Băng tần & SSID</span>
-                                <div class="space-y-1.5 text-slate-700 dark:text-slate-300">
-                                    <div>• <strong>NewdayMedia_5G</strong>: Băng tần 5GHz Wi-Fi 6 (VLAN 10 Nội bộ)</div>
-                                    <div>• <strong>NewdayMedia_2.4G</strong>: Băng tần 2.4GHz (Sóng xa & Máy in Wi-Fi)</div>
-                                    <div>• <strong>NewdayMedia_Guest</strong>: Băng tần Kép, cách ly thiết bị (VLAN 20)</div>
-                                    <div>• <strong>Newday_IoT_Camera</strong>: Dành cho cảm biến và cam phụ trợ (VLAN 30)</div>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                    break;
-                }
-                case 'workstations': {
-                    titleEl.textContent = "Cụm Thiết bị Workstation & Văn phòng";
-                    subEl.textContent = "196 Máy tính bàn PC, Laptop, Máy in và Thiết bị ngoại vi kết nối mạng LAN/Wi-Fi";
-                    iconEl.innerHTML = '<i class="fa-solid fa-desktop text-amber-500"></i>';
-                    bodyEl.innerHTML = `
-                        <div class="space-y-3 text-xs">
-                            <div class="p-3 bg-amber-50 dark:bg-amber-950/40 rounded-lg border border-amber-200 dark:border-amber-800">
-                                <span class="text-[11px] text-amber-700 dark:text-amber-300 font-bold uppercase block mb-1">Phân bổ Thiết bị</span>
-                                <div class="grid grid-cols-2 gap-2 text-slate-700 dark:text-slate-300">
-                                    <div>Tổng số tài sản: <strong>196 thiết bị</strong></div>
-                                    <div>PC & Laptop: <strong>56 máy</strong></div>
-                                    <div>Dải IP cấp phát: <strong class="font-mono">192.168.1.50 - 240</strong></div>
-                                    <div>Phòng ban trọng yếu: <strong>Creative, Video, Kế toán, MKT</strong></div>
-                                </div>
-                            </div>
-                            <div class="pt-2 text-right">
-                                <a href="assets.html" class="text-xs text-indigo-600 hover:text-indigo-800 font-bold">Mở Kho tài sản toàn công ty &rarr;</a>
-                            </div>
-                        </div>
-                    `;
-                    break;
-                }
+            const esc = (v) => this.escapeHtml(v);
+            const line = this.getNodeLine(node);
+            const target = this.getNodeTargetRecord(node);
+            const asset = target ? this.getAssetInfo(target.asset_id) : null;
+
+            titleEl.textContent = node.name;
+            subEl.textContent = node.role || '';
+            iconEl.innerHTML = `<i class="fa-solid fa-${esc(node.icon)}" style="color:${esc(node.color)}"></i>`;
+
+            const rows = [['Địa chỉ', node.ip], ['Cổng / nhánh', node.port], ['Thông số', node.speed], ...(node.details || [])];
+            if (line) {
+                rows.push(
+                    ['Nhà mạng', line.provider], ['Vai trò', line.line_role], ['IP WAN', line.wan_ip], ['Băng thông', line.bandwidth],
+                    ['Cổng router', line.router_port], ['Hotline', line.hotline], ['Trạng thái', line.status === 'Active' ? 'Đang hoạt động' : (line.status ? 'Tạm ngưng' : 'Chưa xác nhận')]
+                );
             }
+            if (target) {
+                rows.push(['Giám sát ping', `${target.status || 'Chưa kiểm tra'}${target.latency_ms ? ` (${target.latency_ms}ms)` : ''}`]);
+            }
+            const rowHtml = rows
+                .filter(([, v]) => v !== null && v !== undefined && v !== '')
+                .map(([k, v]) => `<div class="flex justify-between gap-3 py-1 border-b border-slate-100 dark:border-slate-700/60 last:border-0"><span class="text-slate-500 dark:text-slate-400 shrink-0">${esc(k)}</span><strong class="text-right text-slate-700 dark:text-slate-200 break-words">${esc(v)}</strong></div>`)
+                .join('');
 
-            const editTarget = this.getNodeTarget(nodeKey);
-            const editAction = nodeKey === 'wan1' || nodeKey === 'wan2'
-                ? `QLTSPageNetwork.openEditLineModal(${nodeKey === 'wan1' ? (this.cache.lines.find(line => (line.line_role || '').includes('Primary')) || this.cache.lines[0])?.id || 0 : (this.cache.lines.find(line => (line.line_role || '').includes('Backup')) || this.cache.lines[1])?.id || 0})`
-                : editTarget ? `QLTSPageNetwork.openEditPingModal(${editTarget.id})` : '';
+            bodyEl.innerHTML = `
+                <div class="space-y-3 text-xs">
+                    ${node.warning ? `<div class="p-3 rounded-lg border border-rose-300 bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-300"><i class="fa-solid fa-triangle-exclamation mr-1"></i>${esc(node.warning)}</div>` : ''}
+                    <div class="p-3 bg-slate-50 dark:bg-slate-700/40 rounded-lg border dark:border-slate-700">${rowHtml}</div>
+                    ${line?.notes ? `<p class="text-slate-500 dark:text-slate-400 text-[11px]">${esc(line.notes)}</p>` : ''}
+                    ${!line && target?.notes ? `<p class="text-slate-500 dark:text-slate-400 text-[11px]">${esc(target.notes)}</p>` : ''}
+                    ${asset ? `
+                    <div class="p-3 bg-slate-50 dark:bg-slate-700/40 rounded-lg border dark:border-slate-700">
+                        <span class="text-[11px] text-slate-400 block mb-1">Tài sản liên kết trong kho</span>
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <span class="font-mono font-bold text-indigo-600 dark:text-indigo-400">[${esc(asset.code || 'TS-' + asset.id)}]</span>
+                                <strong class="ml-1">${esc(asset.name)}</strong>
+                                <div class="text-[11px] text-slate-500">${esc(asset.location || '')}</div>
+                            </div>
+                            <button onclick="QLTSPageNetwork.openAssetQuickView(${Number(asset.id)})" class="px-2.5 py-1 bg-indigo-600 text-white rounded text-xs font-semibold">Xem tài sản</button>
+                        </div>
+                    </div>` : ''}
+                </div>
+            `;
+
+            const editAction = line
+                ? `QLTSPageNetwork.openEditLineModal(${Number(line.id)})`
+                : target ? `QLTSPageNetwork.openEditPingModal(${Number(target.id)})` : '';
             if (editAction) {
                 bodyEl.insertAdjacentHTML('beforeend', `<div class="pt-3 border-t border-slate-100 dark:border-slate-700 flex justify-end"><button type="button" onclick="${editAction}; document.getElementById('modalNodeDetail')?.classList.add('hidden')" class="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold"><i class="fa-solid fa-pen-to-square mr-1"></i>Chỉnh sửa thông tin & liên kết</button></div>`);
             }
@@ -2284,6 +2091,16 @@
             } else {
                 document.getElementById('modalNodeDetail')?.classList.remove('hidden');
             }
+        },
+
+        getNodeLine(node) {
+            if (!node?.lineName) return null;
+            return (this.cache.lines || []).find(l => l.name === node.lineName) || null;
+        },
+
+        getNodeTargetRecord(node) {
+            if (!node?.targetIp) return null;
+            return (this.cache.targets || []).find(t => (t.address || '').split(':')[0] === node.targetIp) || null;
         },
 
         // ==========================================
@@ -2477,24 +2294,104 @@
             hasMoved: false,
             showLabels: true,
             eventsBound: false,
+            // Sơ đồ thực tế KMCC – dựng từ cấu hình router MikroTik 192.168.0.1 (đọc qua WebFig ngày 02/12/2026)
+            // và xác nhận của người dùng: Viettel là đường truyền duy nhất; mạng 5G tách riêng cho bộ phận Thiết kế.
+            // Số thiết bị theo nhánh lấy từ bảng ARP + Bridge Hosts tại thời điểm đọc, chỉ mang tính tham khảo.
             nodes: [
-                { id: 'wan1', name: 'WAN 1: Viettel FTTH', role: 'Đường truyền Chính', type: 'wan', ip: '113.190.45.120', speed: '300 Mbps', port: 'WAN 1 (Gigabit)', icon: 'tower-broadcast', color: '#f43f5e', defaultX: 220, defaultY: 40, x: 220, y: 40, targetIp: '113.190.45.120' },
-                { id: 'wan2', name: 'WAN 2: FPT Backup', role: 'Đường truyền Dự phòng', type: 'wan', ip: '1.55.88.92', speed: '250 Mbps', port: 'WAN 2 (Gigabit)', icon: 'tower-broadcast', color: '#ea580c', defaultX: 600, defaultY: 40, x: 600, y: 40, targetIp: '1.55.88.92' },
-                { id: 'router', name: 'DrayTek Vigor 2927', role: 'Gateway / Dual-WAN', type: 'router', ip: '192.168.1.1', speed: 'Load Balance & NAT', port: 'Gateway Router', icon: 'server', color: '#6366f1', defaultX: 410, defaultY: 160, x: 410, y: 160, targetIp: '192.168.1.1' },
-                { id: 'switch', name: 'Ruijie RG-NBS3100', role: 'Core Switch 24-Port', type: 'switch', ip: '192.168.1.2', speed: 'Gigabit PoE+ L2/L3', port: 'Core Distribution', icon: 'network-wired', color: '#0284c7', defaultX: 410, defaultY: 290, x: 410, y: 290, targetIp: '192.168.1.2' },
-                { id: 'wifi-ap', name: 'Ruijie Wi-Fi 6 APs', role: 'Phủ sóng Tầng 1-4', type: 'ap', ip: 'VLAN 10 / 20', speed: '4 SSID Chuẩn AX', port: 'PoE Ports 1-4', icon: 'wifi', color: '#2563eb', defaultX: 100, defaultY: 440, x: 100, y: 440, targetIp: '192.168.1.50' },
-                { id: 'nas', name: 'NAS Synology DS920+', role: 'File Server & Backup', type: 'server', ip: '192.168.1.250', speed: 'RAID 5 • 16TB', port: 'Bond 1 (2Gbps)', icon: 'hard-drive', color: '#9333ea', defaultX: 310, defaultY: 440, x: 310, y: 440, targetIp: '192.168.1.250' },
-                { id: 'camera', name: 'NVR Hikvision Cam', role: '16 Camera IP', type: 'camera', ip: '192.168.1.200', speed: '16CH 4K Stream', port: 'VLAN 30 (PoE 5-12)', icon: 'video', color: '#059669', defaultX: 520, defaultY: 440, x: 520, y: 440, targetIp: '192.168.1.200' },
-                { id: 'workstations', name: '196 Workstations', role: 'PC, Laptop, Máy in', type: 'client', ip: 'DHCP Pool 192.168.1.x', speed: 'LAN 1Gbps', port: 'Access Ports 13-24', icon: 'desktop', color: '#d97706', defaultX: 730, defaultY: 440, x: 730, y: 440, targetIp: null }
+                {
+                    id: 'wan1', name: 'Internet Viettel', role: 'Đường truyền duy nhất · PPPoE', type: 'wan',
+                    ip: '27.72.104.143', speed: '200 Mbps (F90Plus)', port: 'ether1 · pppoe-out1',
+                    icon: 'tower-broadcast', color: '#f43f5e', defaultX: 400, defaultY: 30, x: 400, y: 30,
+                    targetIp: '27.72.104.143', lineName: 'Internet Viettel F90Plus',
+                    details: [['Kết nối', 'PPPoE trên ether1 (pppoe-out1), đang kết nối'], ['Gateway ISP', '27.68.226.173'], ['Thiết bị phía nhà mạng', 'HAN0626ASW02 (172.26.3.171)'], ['DDNS MikroTik', 'cc210e335f3b.sn.mynetname.net']]
+                },
+                {
+                    id: 'net5g', name: 'Mạng 5G – P.Thiết kế', role: 'Tách riêng, không qua router MikroTik', type: 'wan',
+                    ip: 'SIM 5G · 500GB/năm', speed: 'Wi-Fi 6 băng tần kép', port: 'TP-Link Archer NX200',
+                    icon: 'signal', color: '#ea580c', defaultX: 800, defaultY: 30, x: 800, y: 30,
+                    targetIp: null, lineName: 'Wi-Fi 5G TP-Link Archer NX200 (SIM 5G)',
+                    details: [['Phạm vi', 'Chỉ bộ phận Thiết kế sử dụng'], ['Thiết bị phát', 'TP-Link Archer NX200 (đặt tại phòng Thiết kế)'], ['Liên kết với LAN công ty', 'Không – mạng độc lập']]
+                },
+                {
+                    id: 'router', name: 'MikroTik hEX', role: 'Router · Firewall · NAT · VPN PPTP', type: 'router',
+                    ip: '192.168.0.1', speed: 'RouterOS 6.46.8', port: 'Bridge LAN: ether2–ether5',
+                    icon: 'server', color: '#6366f1', defaultX: 400, defaultY: 150, x: 400, y: 150, targetIp: '192.168.0.1',
+                    details: [['Model', 'MikroTik hEX (MIPS 4 nhân 880 MHz, RAM 256 MB)'], ['RouterOS', '6.46.8 (long-term, bản 10/2020)'], ['WAN', 'ether1 – PPPoE Viettel'], ['LAN', "Bridge 'LAN' (ether2–ether5), 192.168.0.1/24"], ['DHCP', 'dhcp1: 192.168.0.50 – 192.168.0.254, lease 4h10m'], ['DNS cấp cho máy', '192.168.0.10, 1.1.1.1'], ['ether2', 'Không có kết nối'], ['Quản trị', 'WebFig :80, Winbox :8291']],
+                    warning: "Cảnh báo bảo mật (02/12/2026): router có scheduler 'iptables' tự tải và chạy script từ 213.209.143.48 mỗi 5 phút; có user lạ 'god', 'MikroTikSystem'; NAT ghi chú 'bitcoin', 'eth'. Cần xử lý: nâng cấp RouterOS, xóa scheduler/user lạ, đổi toàn bộ mật khẩu."
+                },
+                {
+                    id: 'vpn', name: 'VPN PPTP', role: 'Truy cập từ xa cho nhân viên', type: 'vpn',
+                    ip: '192.168.89.0/24', speed: 'MPPE128', port: 'TCP 1723 + GRE',
+                    icon: 'user-shield', color: '#f59e0b', defaultX: 20, defaultY: 150, x: 20, y: 150, targetIp: null,
+                    details: [['Máy chủ VPN', 'Chạy trên router MikroTik (PPP Secrets)'], ['Số tài khoản trên router', '49 (gồm cả tài khoản đã khóa)'], ['Dải IP cấp cho VPN', 'Pool vpn: 192.168.89.2 – 192.168.89.255'], ['Lưu ý', 'PPTP là giao thức cũ, mã hóa yếu – nên chuyển sang SSTP/L2TP-IPsec/WireGuard']]
+                },
+                {
+                    id: 'sw-e3', name: 'Nhánh ether3', role: 'Chưa xác định thiết bị chuyển mạch', type: 'switch',
+                    ip: '~9 thiết bị (ARP)', speed: 'Gigabit', port: 'ether3',
+                    icon: 'network-wired', color: '#64748b', defaultX: 20, defaultY: 290, x: 20, y: 290, targetIp: null,
+                    details: [['Ghi chú', 'Router không nhận diện được switch quản trị trên cổng này (không có Neighbor). Cần kiểm tra trực tiếp tại tủ mạng.']]
+                },
+                {
+                    id: 'sw-e4', name: 'Cisco CBS220 (.54)', role: 'Switch9374BF · nhánh ether4', type: 'switch',
+                    ip: '192.168.0.54', speed: '~64 thiết bị (ARP)', port: 'ether4',
+                    icon: 'network-wired', color: '#0284c7', defaultX: 310, defaultY: 290, x: 310, y: 290, targetIp: '192.168.0.54',
+                    details: [['Model', 'Cisco CBS220-8T-E-2G'], ['Tên thiết bị', 'Switch9374BF'], ['MAC', '74:11:B2:93:74:BF'], ['Firmware', '2.0.1.5'], ['Thiết bị trên nhánh', 'AP UniFi, đầu ghi camera, máy in/photo và phần lớn máy trạm']]
+                },
+                {
+                    id: 'sw-e5', name: 'Cisco CBS220 (.53)', role: 'Switch938253 · nhánh ether5', type: 'switch',
+                    ip: '192.168.0.53', speed: '~9 thiết bị (ARP)', port: 'ether5',
+                    icon: 'network-wired', color: '#0284c7', defaultX: 600, defaultY: 290, x: 600, y: 290, targetIp: '192.168.0.53',
+                    details: [['Model', 'Cisco CBS220-8T-E-2G'], ['Tên thiết bị', 'Switch938253'], ['MAC', '74:11:B2:93:82:53'], ['Firmware', '2.0.1.5'], ['Thiết bị trên nhánh', 'Server DATA (192.168.0.10)']]
+                },
+                {
+                    id: 'ap', name: 'UniFi AP (2 bộ)', role: "'Access' và 'ACPro-TRack'", type: 'ap',
+                    ip: '192.168.0.50 · .99', speed: 'SSID: KMCC, KMCCT7', port: 'nhánh ether4',
+                    icon: 'wifi', color: '#2563eb', defaultX: 20, defaultY: 430, x: 20, y: 430, targetIp: '192.168.0.50',
+                    details: [["AP 'Access'", '192.168.0.50 · MAC 24:5A:4C:7C:11:7A'], ["AP 'ACPro-TRack'", '192.168.0.99 · MAC F4:E2:C6:23:5E:25'], ['SSID (theo file bàn giao)', 'KMCC, KMCCT7'], ['Quản lý', 'UniFi Controller (chưa có địa chỉ)']]
+                },
+                {
+                    id: 'camera', name: 'Đầu ghi camera HN', role: 'Camera VP Hà Nội', type: 'camera',
+                    ip: '192.168.0.11', speed: 'NAT WAN :8000', port: 'nhánh ether4',
+                    icon: 'video', color: '#059669', defaultX: 210, defaultY: 430, x: 210, y: 430, targetIp: '192.168.0.11',
+                    details: [['MAC', 'C0:6D:ED:36:66:3A'], ['Truy cập từ ngoài', '27.72.104.143:8000 (rule NAT đang có lưu lượng)'], ['Lưu trữ', 'Ghi trực tiếp trên ổ cứng đầu ghi']]
+                },
+                {
+                    id: 'printer', name: 'Máy in/photo', role: 'Trang quản trị máy in', type: 'printer',
+                    ip: '192.168.0.220', speed: 'Web admin', port: 'nhánh ether4',
+                    icon: 'print', color: '#d97706', defaultX: 400, defaultY: 430, x: 400, y: 430, targetIp: '192.168.0.220',
+                    details: [['MAC', '00:26:73:D3:D0:DC'], ['Hỗ trợ', 'Công ty Anh Khôi']]
+                },
+                {
+                    id: 'server', name: 'Server DATA', role: 'File server · DNS nội bộ', type: 'server',
+                    ip: '192.168.0.10', speed: 'HP ML30 Gen9', port: 'nhánh ether5',
+                    icon: 'database', color: '#9333ea', defaultX: 600, defaultY: 430, x: 600, y: 430, targetIp: '192.168.0.10',
+                    details: [['MAC', '94:18:82:34:33:8C'], ['Vai trò', 'File server, DNS chính cấp qua DHCP, domain kmcc.com'], ['Sao lưu', 'Uranium Backup']]
+                },
+                {
+                    id: 'nas', name: 'NAS File Server', role: 'Chia sẻ file · Docker (QLTS)', type: 'server',
+                    ip: '192.168.0.242', speed: 'DSM :5000', port: 'Chưa xác định cổng',
+                    icon: 'hard-drive', color: '#a855f7', defaultX: 800, defaultY: 290, x: 800, y: 290, targetIp: '192.168.0.242',
+                    details: [['Share', "'KMCC_File data', 'docker'"], ['Ứng dụng', 'QLTS chạy trong Docker, cổng 9000'], ['Ghi chú', 'Không có trong bảng ARP của router lúc đọc nên chưa xác định được nhánh']]
+                },
+                {
+                    id: 'chamcong', name: 'Máy chấm công HN', role: 'Kết nối MyTime', type: 'device',
+                    ip: '192.168.0.165', speed: 'Cổng 4370', port: 'Chưa xác định cổng',
+                    icon: 'fingerprint', color: '#64748b', defaultX: 800, defaultY: 150, x: 800, y: 150, targetIp: '192.168.0.165',
+                    details: [['Ghi chú', 'Theo file bàn giao; không có trong bảng ARP của router lúc đọc']]
+                }
             ],
             links: [
-                { from: 'wan1', to: 'router', type: 'wan', label: 'Port WAN 1 (300M)', color: '#f43f5e', animated: true },
-                { from: 'wan2', to: 'router', type: 'wan', label: 'Port WAN 2 (Failover)', color: '#ea580c', animated: false },
-                { from: 'router', to: 'switch', type: 'trunk', label: 'Trunk Gigabit 1Gbps', color: '#38bdf8', animated: true },
-                { from: 'switch', to: 'wifi-ap', type: 'poe', label: 'PoE+ Ports 1-4', color: '#60a5fa', animated: false },
-                { from: 'switch', to: 'nas', type: 'lan', label: 'LACP 2Gbps', color: '#c084fc', animated: false },
-                { from: 'switch', to: 'camera', type: 'poe', label: 'VLAN 30 (PoE)', color: '#34d399', animated: false },
-                { from: 'switch', to: 'workstations', type: 'lan', label: 'Access Ports (1Gbps)', color: '#fbbf24', animated: false }
+                { from: 'wan1', to: 'router', type: 'wan', label: 'ether1 · PPPoE 200M', color: '#f43f5e', animated: true },
+                { from: 'router', to: 'vpn', type: 'lan', label: 'PPTP 1723/GRE', color: '#f59e0b', animated: false },
+                { from: 'router', to: 'sw-e3', type: 'lan', label: 'ether3', color: '#64748b', animated: false },
+                { from: 'router', to: 'sw-e4', type: 'trunk', label: 'ether4', color: '#38bdf8', animated: true },
+                { from: 'router', to: 'sw-e5', type: 'trunk', label: 'ether5', color: '#38bdf8', animated: false },
+                { from: 'sw-e4', to: 'ap', type: 'lan', label: '', color: '#60a5fa', animated: false },
+                { from: 'sw-e4', to: 'camera', type: 'lan', label: 'NAT :8000', color: '#34d399', animated: false },
+                { from: 'sw-e4', to: 'printer', type: 'lan', label: '', color: '#fbbf24', animated: false },
+                { from: 'sw-e5', to: 'server', type: 'lan', label: '', color: '#c084fc', animated: false },
+                { from: 'router', to: 'nas', type: 'poe', label: 'chưa rõ cổng', color: '#a855f7', animated: false },
+                { from: 'router', to: 'chamcong', type: 'poe', label: 'chưa rõ cổng', color: '#64748b', animated: false }
             ]
         },
 
@@ -2527,30 +2424,18 @@
         },
 
         getNodeStatus(node) {
-            if (node.id === 'workstations') {
-                return { status: 'Online', latency: '1ms', text: '196 thiết bị hoạt động' };
-            }
-            const targets = this.cache.targets || [];
-            let target = null;
-            if (node.targetIp) {
-                target = targets.find(t => t.address === node.targetIp || (t.address && t.address.includes(node.targetIp)));
-            }
-            if (!target && node.name) {
-                target = targets.find(t => (t.name || '').toLowerCase().includes((node.name || '').toLowerCase().split(' ')[0]));
-            }
+            const target = this.getNodeTargetRecord(node);
             if (target) {
                 return {
                     status: target.status || 'Unknown',
-                    latency: target.latency_ms ? `${target.latency_ms}ms` : '<10ms',
+                    latency: target.latency_ms ? `${target.latency_ms}ms` : '',
                     text: `${target.status || 'Chưa kiểm tra'}${target.latency_ms ? ` (${target.latency_ms}ms)` : ''}`
                 };
             }
-            if (node.type === 'wan') {
-                const isPrimary = node.id === 'wan1';
-                const line = this.cache.lines.find(l => isPrimary ? l.line_role?.includes('Primary') : l.line_role?.includes('Backup')) || (isPrimary ? this.cache.lines[0] : this.cache.lines[1]);
-                if (!line) return { status: 'Unknown', latency: '', text: 'Chưa kiểm tra' };
+            const line = this.getNodeLine(node);
+            if (line) {
                 const st = line.status === 'Inactive' ? 'Offline' : line.status === 'Active' ? 'Online' : 'Unknown';
-                return { status: st, latency: '', text: `${st === 'Unknown' ? 'Chưa kiểm tra' : st} (Internet)` };
+                return { status: st, latency: '', text: st === 'Unknown' ? 'Chưa xác nhận' : (st === 'Online' ? 'Đang hoạt động' : 'Tạm ngưng') };
             }
             return { status: 'Unknown', latency: '', text: 'Chưa kiểm tra' };
         },
@@ -2929,18 +2814,13 @@
             const svg = document.getElementById('topologySvg');
             if (!svg) return;
 
-            const primaryLine = this.cache.lines.find(line => (line.line_role || '').toLowerCase().includes('primary')) || this.cache.lines[0];
-            const backupLine = this.cache.lines.find(line => (line.line_role || '').toLowerCase().includes('backup')) || this.cache.lines[1];
-            const wanData = [primaryLine, backupLine];
-            ['wan1', 'wan2'].forEach((nodeId, index) => {
-                const line = wanData[index];
-                const node = this.topologyState.nodes.find(item => item.id === nodeId);
-                if (!node || !line) return;
-                node.name = line.name || node.name;
-                node.ip = (line.wan_ip || '').split(' ')[0] || node.ip;
-                node.port = line.router_port || node.port;
-                node.speed = line.bandwidth || line.package_name || node.speed;
-                node.targetIp = node.ip;
+            this.topologyState.nodes.forEach(node => {
+                const line = this.getNodeLine(node);
+                if (!line) return;
+                const wanIp = (line.wan_ip || '').split(' ')[0];
+                if (wanIp) { node.ip = wanIp; node.targetIp = wanIp; }
+                if (line.router_port) node.port = line.router_port;
+                if (line.bandwidth) node.speed = line.bandwidth;
             });
 
             this.loadTopologyPositions();

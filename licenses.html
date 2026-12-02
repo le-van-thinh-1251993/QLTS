@@ -188,6 +188,10 @@
                         <div class="flex flex-wrap items-center justify-between gap-3 bg-white/80 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg p-3">
                             <div class="filters-row">
                                 <div class="filter-control">
+                                    <label class="text-sm">Nhóm:</label>
+                                    <select id="filterLicenseGroup" class="border rounded px-2 py-1 dark:bg-slate-700 dark:border-slate-600"></select>
+                                </div>
+                                <div class="filter-control">
                                     <label class="text-sm">Loại Key:</label>
                                     <select id="filterLicenseType" class="border rounded px-2 py-1 dark:bg-slate-700 dark:border-slate-600"></select>
                                 </div>
@@ -399,13 +403,15 @@
     </div>
 
     <div id="licenseTypeModal" class="hidden fixed inset-0 bg-slate-900 bg-opacity-60 z-50 flex justify-center items-center backdrop-blur-sm">
-        <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-md p-6 relative dark:text-gray-200 border dark:border-slate-700">
+        <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-xl p-6 relative dark:text-gray-200 border dark:border-slate-700">
             <button class="close-modal absolute top-4 right-4 text-slate-400"><i class="fa-solid fa-times text-2xl"></i></button>
             <h3 class="text-xl font-bold mb-6 border-b pb-2 dark:text-gray-200 dark:border-slate-700">Quản lý Loại Key</h3>
             
             <form id="licenseTypeForm" class="flex gap-2 mb-4">
                 <input type="hidden" id="licenseTypeId">
-                <input type="text" id="licenseTypeName" placeholder="Tên loại key (VD: Windows)" class="flex-grow border rounded-lg p-2.5 dark:bg-slate-700 dark:border-slate-600 dark:text-gray-200 dark:placeholder-gray-400" required>
+                <input type="text" id="licenseTypeName" placeholder="Tên loại key (VD: AutoCAD 2027)" class="flex-grow min-w-0 border rounded-lg p-2.5 dark:bg-slate-700 dark:border-slate-600 dark:text-gray-200 dark:placeholder-gray-400" required>
+                <input type="text" id="licenseTypeGroup" list="licenseTypeGroupList" placeholder="Nhóm (trống = tự xếp)" title="Nhóm hiển thị trong bộ lọc, VD: Autodesk, Windows. Để trống để tự xếp theo tên." class="w-40 min-w-0 border rounded-lg p-2.5 dark:bg-slate-700 dark:border-slate-600 dark:text-gray-200 dark:placeholder-gray-400">
+                <datalist id="licenseTypeGroupList"><option value="Windows"><option value="Microsoft Office"><option value="Microsoft 365"><option value="Autodesk"><option value="Adobe"><option value="Trimble"></datalist>
                 <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">Lưu</button>
                 <button type="button" id="btnCancelLicenseTypeEdit" class="px-4 py-2 bg-slate-200 text-slate-700 rounded-lg hover:bg-slate-300 hidden dark:bg-slate-700 dark:text-gray-200 dark:hover:bg-slate-600">Hủy</button>
             </form>
@@ -554,7 +560,8 @@
 
     <!-- LocalDB for local storage operations -->
     <!-- <script src="config.js"></script> -->
-    <script src="js/localDB.js?v=20261201-2"></script>
+    <script src="js/secrets.local.js?v=20261202-1"></script>
+    <script src="js/localDB.js?v=20261202-secrets"></script>
     <script src="js/modules/script-helpers.js?v=20260825-1"></script>
     <script src="js/modules/rbac.js?v=20261201-1"></script>
     <script src="js/modules/sidebar.js?v=20261201-1"></script>
@@ -562,9 +569,9 @@
 <script src="js/modules/page-common.js?v=20260825-1"></script>
 <script src="js/modules/page-data.js?v=20260909-5"></script>
 <script src="js/modules/page-ui.js?v=20260825-1"></script>
-<script src="js/modules/page-dashboard.js?v=20261201-1"></script>
-<script src="js/modules/page-license.js?v=20260909-5"></script>
-<script src="js/modules/page-settings.js?v=20261201-2"></script>
+<script src="js/modules/page-dashboard.js?v=20261202-lic-group"></script>
+<script src="js/modules/page-license.js?v=20261202-lic-group"></script>
+<script src="js/modules/page-settings.js?v=20261202-lic-group"></script>
 <script src="js/script.js?v=20260825-1"></script>
 </body>
 </html>

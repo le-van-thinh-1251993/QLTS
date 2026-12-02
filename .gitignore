@@ -9,3 +9,8 @@ scratch/
 
 # Windows Agent: du lieu may chu (token, agent key, bao cao)
 data/
+
+# Du lieu mat cua cong ty (mat khau mang/VPN/Wi-Fi, key ban quyen) - chi luu tren may/NAS
+js/secrets.local.js
+DANH SÁCH-THÔNG TIN BẢN QUYỀN PM.xlsx
+KMCC_*.xlsx

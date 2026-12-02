@@ -1,3 +1,10 @@
+// Dữ liệu thật của công ty (mật khẩu mạng/VPN/Wi-Fi, key bản quyền...) KHÔNG nằm trong git:
+// nạp từ js/secrets.local.js (đã .gitignore) -> window.QLTS_PRIVATE_DATA. Thiếu file thì các bước nạp dữ liệu KMCC tự bỏ qua.
+function privateData(name) {
+    const g = typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : {});
+    return g.QLTS_PRIVATE_DATA ? g.QLTS_PRIVATE_DATA[name] : undefined;
+}
+
 // LocalDB - localStorage wrapper thay thế Supabase
 // Quản lý tất cả data local cho hệ thống QLTS
 
@@ -6131,392 +6138,174 @@ REAL_DATA: {
 },
 
     
-    REAL_NETWORK_DATA: {
-        network_wifis: [
-            {
-                id: 1,
-                ssid: "NewdayMedia_5G",
-                asset_id: 5,
-                password: "NDM@Office#2026",
-                band: "5GHz",
-                security: "WPA2/WPA3 Personal",
-                network_type: "Nội bộ",
-                vlan: "VLAN 10",
-                device_name: "Ruijie RG-RAP2260(E) - Tầng 2 & 3",
-                location: "Văn phòng Tầng 2 & 3",
-                status: "Active",
-                notes: "Mạng Wi-Fi tốc độ cao dành cho cán bộ nhân viên làm việc, thiết kế đồ họa & video.",
-                created_at: "2026-09-10T08:00:00.000Z"
-            },
-            {
-                id: 2,
-                ssid: "NewdayMedia_2.4G",
-                asset_id: 5,
-                password: "NDM@Office#2026",
-                band: "2.4GHz",
-                security: "WPA2 Personal",
-                network_type: "Nội bộ",
-                vlan: "VLAN 10",
-                device_name: "Ruijie RG-RAP2260(E)",
-                location: "Toàn văn phòng",
-                status: "Active",
-                notes: "Dành cho máy in Wi-Fi, thiết bị văn phòng thế hệ cũ và khu vực xa AP.",
-                created_at: "2026-09-10T08:00:00.000Z"
-            },
-            {
-                id: 3,
-                ssid: "NewdayMedia_Guest",
-                password: "Newday@Welcome2026",
-                band: "2.4GHz / 5GHz",
-                security: "WPA2 Personal",
-                network_type: "Khách (Guest)",
-                vlan: "VLAN 20 (Cách ly)",
-                device_name: "DrayTek Vigor 2927 + Ruijie AP",
-                location: "Sảnh lễ tân & Phòng họp",
-                status: "Active",
-                notes: "Mạng khách có cô lập thiết bị nội bộ, giới hạn băng thông 30 Mbps/client.",
-                created_at: "2026-09-10T08:00:00.000Z"
-            },
-            {
-                id: 4,
-                ssid: "Newday_IoT_Camera",
-                password: "Cam@NDM#Secure99",
-                band: "2.4GHz",
-                security: "WPA2 Enterprise",
-                network_type: "Camera / IoT",
-                vlan: "VLAN 30",
-                device_name: "Ruijie RG-RAP2260(E) PoE",
-                location: "Hành lang, Cửa ra vào, Phòng Server",
-                status: "Active",
-                notes: "Dành riêng cho hệ thống camera giám sát IP và cảm biến thông minh.",
-                created_at: "2026-09-10T08:00:00.000Z"
-            }
+    // Dữ liệu hạ tầng mạng thực tế KMCC – chuẩn hóa từ KMCC_IT_tong_hop.xlsx (02/12/2026).
+    // Trường để trống = file nguồn chưa có thông tin (không tự điền).
+    get REAL_NETWORK_DATA() { return privateData('REAL_NETWORK_DATA'); },
+
+    // Tên bản ghi mẫu cũ (NewdayMedia) – dùng để gỡ khỏi trình duyệt đã nạp dữ liệu mẫu trước đây
+    NETWORK_DEMO_NAMES: {
+        "network_wifis": [
+            "NewdayMedia_5G",
+            "NewdayMedia_2.4G",
+            "NewdayMedia_Guest",
+            "Newday_IoT_Camera"
         ],
-        network_nats: [
-            {
-                id: 1,
-                rule_name: "Camera NVR Web & Stream",
-                asset_id: 4,
-                wan_ip: "113.190.45.120 (WAN 1)",
-                wan_port: "8000",
-                lan_ip: "192.168.1.200",
-                lan_port: "8000",
-                protocol: "TCP",
-                target_device: "Đầu ghi Camera Hikvision 32 kênh",
-                status: "Active",
-                purpose: "Giám sát camera an ninh từ xa qua Hik-Connect & Web App",
-                created_at: "2026-09-10T08:00:00.000Z"
-            },
-            {
-                id: 2,
-                rule_name: "Synology NAS DSM & Drive",
-                asset_id: 3,
-                wan_ip: "113.190.45.120 (WAN 1)",
-                wan_port: "5001",
-                lan_ip: "192.168.1.250",
-                lan_port: "5001",
-                protocol: "TCP/HTTPS",
-                target_device: "NAS Synology DS920+ Media Storage",
-                status: "Active",
-                purpose: "Truy cập lưu trữ dự án, đồng bộ dữ liệu khối Video/Thiết kế từ xa qua SSL",
-                created_at: "2026-09-10T08:00:00.000Z"
-            },
-            {
-                id: 3,
-                rule_name: "OpenVPN Gateway Inbound",
-                asset_id: 1,
-                wan_ip: "113.190.45.120 (WAN 1)",
-                wan_port: "1194",
-                lan_ip: "192.168.1.1",
-                lan_port: "1194",
-                protocol: "UDP",
-                target_device: "Router DrayTek Vigor 2927",
-                status: "Active",
-                purpose: "Cổng tiếp nhận kết nối VPN mã hóa cho nhân sự làm việc từ xa",
-                created_at: "2026-09-10T08:00:00.000Z"
-            },
-            {
-                id: 4,
-                rule_name: "Web Staging Portal Test",
-                wan_ip: "113.190.45.120 (WAN 1)",
-                wan_port: "8080",
-                lan_ip: "192.168.1.180",
-                lan_port: "80",
-                protocol: "TCP",
-                target_device: "Server Render / Web Staging",
-                status: "Inactive",
-                purpose: "Thử nghiệm cổng thông tin nội bộ trước khi release chính thức",
-                created_at: "2026-09-10T08:00:00.000Z"
-            }
+        "network_nats": [
+            "Camera NVR Web & Stream",
+            "Synology NAS DSM & Drive",
+            "OpenVPN Gateway Inbound",
+            "Web Staging Portal Test"
         ],
-        network_remotes: [
-            {
-                id: 1,
-                name: "VPN SSL Văn phòng chính",
-                asset_id: 1,
-                connection_type: "SSL-VPN",
-                address: "vpn.newdaymedia.com.vn:443",
-                protocol: "SSL/TLS",
-                username: "ndm-vpn-admin",
-                secret_masked: "NdmVpn#Master2026!",
-                related_device: "Router DrayTek Vigor 2927",
-                owner: "BP Kỹ thuật & IT",
-                status: "Active",
-                last_verified_at: "2026-09-10T08:30:00.000Z",
-                notes: "Kênh VPN chính cho Ban giám đốc & Quản trị hệ thống truy cập mạng nội bộ",
-                created_at: "2026-09-10T08:00:00.000Z"
-            },
-            {
-                id: 2,
-                name: "WireGuard Điểm-Điểm (Remote Work)",
-                connection_type: "WireGuard",
-                address: "113.190.45.120:51820",
-                protocol: "UDP",
-                username: "wg-client-design",
-                secret_masked: "wg_priv_a8F92jK...==",
-                related_device: "Server Linux Gateway",
-                owner: "Khối Thiết kế & Video",
-                status: "Active",
-                last_verified_at: "2026-09-10T08:00:00.000Z",
-                notes: "Kết nối tốc độ cao cho nhân viên đồ họa render và truy cập source video",
-                created_at: "2026-09-10T08:00:00.000Z"
-            },
-            {
-                id: 3,
-                name: "UltraViewer Quản trị Server Render",
-                asset_id: 13,
-                connection_type: "UltraViewer",
-                address: "ID: 28 491 802",
-                protocol: "UltraViewer Desktop",
-                username: "Administrator",
-                secret_masked: "Uv@9981#Render",
-                related_device: "PC Render 01 (Core i9)",
-                owner: "Khối Kỹ thuật & IT",
-                status: "Active",
-                last_verified_at: "2026-09-09T17:00:00.000Z",
-                notes: "Hỗ trợ điều khiển xử lý lỗi render farm ngoài giờ hành chính",
-                created_at: "2026-09-10T08:00:00.000Z"
-            },
-            {
-                id: 4,
-                name: "RDP Máy chủ File Synology DSM",
-                asset_id: 3,
-                connection_type: "RDP / Web Management",
-                address: "192.168.1.250:5001",
-                protocol: "HTTPS",
-                username: "syno-itadmin",
-                secret_masked: "Syno#Media2026$",
-                related_device: "NAS Synology DS920+",
-                owner: "BP Kỹ thuật & IT",
-                status: "Active",
-                last_verified_at: "2026-09-10T07:45:00.000Z",
-                notes: "Trang quản trị cấu hình ổ đĩa RAID, phân quyền thư mục phòng ban",
-                created_at: "2026-09-10T08:00:00.000Z"
-            }
+        "network_remotes": [
+            "VPN SSL Văn phòng chính",
+            "WireGuard Điểm-Điểm (Remote Work)",
+            "UltraViewer Quản trị Server Render",
+            "RDP Máy chủ File Synology DSM"
         ],
-        network_targets: [
-            {
-                id: 1,
-                name: "Router DrayTek Vigor 2927 (Gateway)",
-                asset_id: 1,
-                target_type: "Router",
-                address: "192.168.1.1",
-                port: 80,
-                location: "Tủ Rack Tầng 2",
-                status: "Online",
-                latency_ms: 2,
-                auto_monitor: true,
-                last_checked: "2026-09-10T08:45:00.000Z",
-                notes: "Bộ định tuyến kiêm cân bằng tải 2 đường truyền Internet"
-            },
-            {
-                id: 2,
-                name: "Core Switch Ruijie RG-NBS3100-24GT4SFP",
-                asset_id: 2,
-                target_type: "Switch",
-                address: "192.168.1.2",
-                port: 80,
-                location: "Tủ Rack Tầng 2",
-                status: "Online",
-                latency_ms: 1,
-                auto_monitor: true,
-                last_checked: "2026-09-10T08:45:00.000Z",
-                notes: "Switch trung tâm Gigabit quản lý VLAN và cấp nguồn PoE cho AP"
-            },
-            {
-                id: 3,
-                name: "Máy chủ NAS Synology DS920+",
-                asset_id: 3,
-                target_type: "Server",
-                address: "192.168.1.250",
-                port: 5000,
-                location: "Tủ Rack Tầng 2",
-                status: "Online",
-                latency_ms: 2,
-                auto_monitor: true,
-                last_checked: "2026-09-10T08:45:00.000Z",
-                notes: "Lưu trữ dữ liệu tập trung 40TB RAID 5"
-            },
-            {
-                id: 4,
-                name: "Đầu ghi Camera NVR Hikvision",
-                asset_id: 4,
-                target_type: "Camera",
-                address: "192.168.1.200",
-                port: 8000,
-                location: "Phòng An ninh / Tủ Rack",
-                status: "Online",
-                latency_ms: 3,
-                auto_monitor: true,
-                last_checked: "2026-09-10T08:45:00.000Z",
-                notes: "Hệ thống giám sát 24/7 gồm 16 camera IP"
-            },
-            {
-                id: 5,
-                name: "Máy in Canon LBP 226dw Phòng Kế toán",
-                target_type: "Printer",
-                address: "192.168.1.150",
-                port: 9100,
-                location: "Phòng Kế toán - Tầng 2",
-                status: "Online",
-                latency_ms: 4,
-                auto_monitor: true,
-                last_checked: "2026-09-10T08:45:00.000Z",
-                notes: "Máy in mạng laser đa năng Canon"
-            },
-            {
-                id: 6,
-                name: "Cổng Viettel DNS Gateway (203.113.131.1)",
-                target_type: "Gateway",
-                address: "203.113.131.1",
-                port: 53,
-                location: "Viettel Telecom",
-                status: "Online",
-                latency_ms: 7,
-                auto_monitor: true,
-                last_checked: "2026-09-10T08:45:00.000Z",
-                notes: "DNS Gateway đường truyền Internet chính Viettel"
-            },
-            {
-                id: 7,
-                name: "Cổng FPT DNS Gateway (210.245.24.20)",
-                target_type: "Gateway",
-                address: "210.245.24.20",
-                port: 53,
-                location: "FPT Telecom",
-                status: "Online",
-                latency_ms: 8,
-                auto_monitor: true,
-                last_checked: "2026-09-10T08:45:00.000Z",
-                notes: "DNS Gateway đường truyền Internet dự phòng FPT"
-            },
-            {
-                id: 8,
-                name: "Website Công ty (newdaymedia.com.vn)",
-                target_type: "Domain",
-                address: "https://newdaymedia.com.vn",
-                port: 443,
-                location: "Cloud Web Hosting",
-                status: "Online",
-                latency_ms: 32,
-                auto_monitor: true,
-                last_checked: "2026-09-10T08:45:00.000Z",
-                notes: "Cổng thông tin thương hiệu Newday Media"
-            }
+        "network_targets": [
+            "Router DrayTek Vigor 2927 (Gateway)",
+            "Core Switch Ruijie RG-NBS3100-24GT4SFP",
+            "Máy chủ NAS Synology DS920+",
+            "Đầu ghi Camera NVR Hikvision",
+            "Máy in Canon LBP 226dw Phòng Kế toán",
+            "Cổng Viettel DNS Gateway (203.113.131.1)",
+            "Cổng FPT DNS Gateway (210.245.24.20)",
+            "Website Công ty (newdaymedia.com.vn)"
         ],
-        
-        
-        network_check_logs: [
-            {
-                id: 1,
-                target_id: 8,
-                target_name: "Website Công ty (newdaymedia.com.vn)",
-                host: "newdaymedia.com.vn",
-                port: 443,
-                status: "Online",
-                latency_ms: 83,
-                detail: "Cổng 443 mở (TCP Connect OK)",
-                error: null,
-                checked_at: new Date(Date.now() - 300000).toISOString()
-            },
-            {
-                id: 2,
-                target_id: 1,
-                target_name: "Router DrayTek Vigor 2927 (Gateway)",
-                host: "192.168.1.1",
-                port: 80,
-                status: "Online",
-                latency_ms: 2,
-                detail: "Cổng 80 mở (TCP Connect OK)",
-                error: null,
-                checked_at: new Date(Date.now() - 600000).toISOString()
-            }
+        "network_lines": [
+            "Đường truyền Viettel FTTH Doanh nghiệp (Chính)",
+            "Đường truyền FPT FTTH Doanh nghiệp (Dự phòng)"
         ],
-        network_diagrams: [
-            {
-                id: 1,
-                name: "Sơ đồ Cấu trúc Mạng Tổng thể Văn phòng (Topology v2.0)",
-                version: "2.0",
-                format: "drawio",
-                author: "Admin IT",
-                updated_at: "2026-09-10T08:00:00.000Z",
-                file_name: "So_do_ha_tang_mang_NewdayMedia_v2.drawio",
-                description: "Kiến trúc Dual-WAN Load Balancing (Viettel + FPT), Core Switch Ruijie, VLAN phân tách và các tầng Access Point.",
-                file_content: "data:application/xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48bXhmaWxlPjxkaWFncmFtIG5hbWU9Ik5ldHdvcmtUb3BvbG9neSIgaWQ9Im5ldHdvcmstdG9wb2xvZ3kiPjwvbXhmaWxlPg=="
-            },
-            {
-                id: 2,
-                name: "Sơ đồ Bố trí Tủ Rack & Cổng Mạng Tầng 2",
-                version: "1.2",
-                format: "png",
-                author: "Admin IT",
-                updated_at: "2026-09-08T14:30:00.000Z",
-                file_name: "So_do_tu_rack_tang_2.png",
-                description: "Vị trí lắp đặt Router DrayTek, Switch Ruijie, Patch Panel 24 port, NVR Camera và NAS Synology.",
-                file_content: ""
-            }
-        ],
-        network_lines: [
-            {
-                id: 1,
-                name: "Đường truyền Viettel FTTH Doanh nghiệp (Chính)",
-                line_role: "Primary (Chính)",
-                provider: "Tập đoàn Công nghiệp - Viễn thông Quân đội (Viettel)",
-                contract_no: "VT-NDM-2024-08",
-                package_name: "Fast Business 300+",
-                bandwidth: "300 Mbps Quốc tế / 1000 Mbps Trong nước",
-                wan_ip: "113.190.45.120 (IP Tĩnh)",
-                gateway: "113.190.45.1",
-                dns: "203.113.131.1, 8.8.8.8",
-                router_port: "DrayTek WAN 1 (Gigabit)",
-                hotline: "1800 8000 (Nhánh 1)",
-                status: "Active",
-                cost_monthly: 1850000,
-                notes: "Đường truyền ưu tiên cao nhất, phục vụ toàn bộ kết nối làm việc và VPN."
-            },
-            {
-                id: 2,
-                name: "Đường truyền FPT FTTH Doanh nghiệp (Dự phòng)",
-                line_role: "Backup (Dự phòng)",
-                provider: "Công ty Cổ phần Viễn thông FPT (FPT Telecom)",
-                contract_no: "FPT-NDM-2024-11",
-                package_name: "Super250 Business",
-                bandwidth: "250 Mbps Trong nước & Quốc tế",
-                wan_ip: "1.55.88.92 (IP Tĩnh)",
-                gateway: "1.55.88.1",
-                dns: "210.245.24.20, 1.1.1.1",
-                router_port: "DrayTek WAN 2 (Gigabit)",
-                hotline: "1900 6600",
-                status: "Active",
-                cost_monthly: 1200000,
-                notes: "Tự động kích hoạt cân bằng tải / chuyển mạch dự phòng (Failover) khi đường chính gặp sự cố."
-            }
+        "network_diagrams": [
+            "Sơ đồ Cấu trúc Mạng Tổng thể Văn phòng (Topology v2.0)",
+            "Sơ đồ Bố trí Tủ Rack & Cổng Mạng Tầng 2"
         ]
+    },
+
+    // Nạp dữ liệu hạ tầng mạng KMCC một lần cho mỗi trình duyệt:
+    // gỡ bản ghi mẫu NewdayMedia, thêm bản ghi KMCC chưa có, giữ nguyên dữ liệu người dùng tự nhập.
+    NETWORK_KMCC_FLAG: 'qlts_network_kmcc_v1',
+
+    migrateNetworkToKmccIfNeeded() {
+        if (typeof localStorage === 'undefined') return;
+        try {
+            if (localStorage.getItem(this.NETWORK_KMCC_FLAG) === '1') return;
+            if (!this.REAL_NETWORK_DATA) return; // chưa có js/secrets.local.js -> để lần sau
+            const read = (key) => { try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+            const demo = this.NETWORK_DEMO_NAMES || {};
+            const net = this.REAL_NETWORK_DATA || {};
+            const now = new Date().toISOString();
+            const tables = [
+                ['network_wifis', this.KEYS.NETWORK_WIFIS, (x) => `${x.ssid || ''}|${x.password || ''}`, 'ssid'],
+                ['network_nats', this.KEYS.NETWORK_NATS, (x) => x.rule_name || '', 'rule_name'],
+                ['network_remotes', this.KEYS.NETWORK_REMOTES, (x) => x.name || '', 'name'],
+                ['network_targets', this.KEYS.NETWORK_TARGETS, (x) => `${x.name || ''}|${x.address || ''}|${x.port || ''}`, 'name'],
+                ['network_lines', this.KEYS.NETWORK_LINES, (x) => x.name || '', 'name'],
+                ['network_diagrams', this.KEYS.NETWORK_DIAGRAMS, (x) => x.name || '', 'name']
+            ];
+            const removedTargetIds = new Set();
+            tables.forEach(([table, key, sig, nameField]) => {
+                const demoNames = new Set(demo[table] || []);
+                const current = read(key);
+                const kept = current.filter(x => {
+                    const isDemo = demoNames.has(x[nameField]);
+                    if (isDemo && table === 'network_targets') removedTargetIds.add(String(x.id));
+                    return !isDemo;
+                });
+                const existing = new Set(kept.map(sig));
+                let nextId = Math.max(0, ...kept.map(x => Number(x.id) || 0)) + 1;
+                (net[table] || []).forEach(rec => {
+                    if (existing.has(sig(rec))) return;
+                    kept.push({ ...rec, id: nextId++, created_at: now });
+                });
+                localStorage.setItem(key, JSON.stringify(kept));
+            });
+            const logs = read(this.KEYS.NETWORK_CHECK_LOGS).filter(l => !removedTargetIds.has(String(l.target_id)));
+            localStorage.setItem(this.KEYS.NETWORK_CHECK_LOGS, JSON.stringify(logs));
+            localStorage.removeItem('qlts_topology_positions');
+            localStorage.setItem(this.NETWORK_KMCC_FLAG, '1');
+        } catch (e) {
+            console.warn('Không thể nạp dữ liệu hạ tầng mạng KMCC:', e);
+        }
+    },
+
+    // Lần 2 (02/12/2026): bổ sung thông tin đọc từ router MikroTik + xác nhận của người dùng
+    // (Viettel là đường truyền duy nhất; mạng 5G tách riêng cho bộ phận Thiết kế).
+    // Chỉ điền vào trường đang trống, không ghi đè dữ liệu người dùng đã sửa.
+    NETWORK_KMCC_V2_FLAG: 'qlts_network_kmcc_v2',
+    get NETWORK_KMCC_V2() { return privateData('NETWORK_KMCC_V2'); },
+
+    // Lần 3 (02/12/2026): đồng bộ tài khoản VPN PPTP từ router MikroTik (mật khẩu, trạng thái khóa/mở, tài khoản thiếu).
+    NETWORK_KMCC_V3_FLAG: 'qlts_network_kmcc_v3',
+    get NETWORK_KMCC_V3() { return privateData('NETWORK_KMCC_V3'); },
+
+    // Lần 4 (02/12/2026): kiểm tra trực tiếp theo tài liệu bàn giao Netten (UniFi controller, máy in Ricoh, server, email).
+    NETWORK_KMCC_V4_FLAG: 'qlts_network_kmcc_v4',
+    get NETWORK_KMCC_V4() { return privateData('NETWORK_KMCC_V4'); },
+
+    migrateNetworkKmccV4IfNeeded() {
+        this.applyNetworkPatchSet(this.NETWORK_KMCC_V4_FLAG, this.NETWORK_KMCC_V4);
+    },
+
+    migrateNetworkKmccV2IfNeeded() {
+        this.applyNetworkPatchSet(this.NETWORK_KMCC_V2_FLAG, this.NETWORK_KMCC_V2);
+    },
+
+    migrateNetworkKmccV3IfNeeded() {
+        this.applyNetworkPatchSet(this.NETWORK_KMCC_V3_FLAG, this.NETWORK_KMCC_V3);
+    },
+
+    // Áp một bộ cập nhật dữ liệu mạng một lần (theo cờ): chỉ điền trường trống, thêm bản ghi còn thiếu.
+    applyNetworkPatchSet(flagKey, cfg) {
+        if (typeof localStorage === 'undefined' || !cfg) return;
+        try {
+            if (localStorage.getItem(flagKey) === '1') return;
+            const read = (key) => { try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+            const keyOf = {
+                network_lines: this.KEYS.NETWORK_LINES,
+                network_wifis: this.KEYS.NETWORK_WIFIS,
+                network_nats: this.KEYS.NETWORK_NATS,
+                network_targets: this.KEYS.NETWORK_TARGETS,
+                network_remotes: this.KEYS.NETWORK_REMOTES
+            };
+            const nameField = { network_nats: 'rule_name', network_targets: 'name', network_remotes: 'name' };
+            const isEmpty = (v) => v === null || v === undefined || v === '';
+            const tables = {};
+            const get = (t) => (tables[t] = tables[t] || read(keyOf[t]));
+            cfg.patch.forEach(p => {
+                const rec = get(p.table).find(x => Object.entries(p.match).every(([k, v]) => x[k] === v));
+                if (!rec) return;
+                Object.entries(p.set || {}).forEach(([k, v]) => { if (isEmpty(rec[k])) rec[k] = v; });
+                Object.entries(p.replace || {}).forEach(([k, [oldVal, newVal]]) => { if (isEmpty(rec[k]) || rec[k] === oldVal) rec[k] = newVal; });
+                Object.entries(p.append || {}).forEach(([k, txt]) => { if (!(rec[k] || '').includes(txt)) rec[k] = rec[k] ? `${rec[k]}; ${txt}` : txt; });
+                if (p.prepend_notes) {
+                    const field = p.table === 'network_nats' ? 'purpose' : 'notes';
+                    if (!(rec[field] || '').includes(p.prepend_notes)) rec[field] = rec[field] ? `${p.prepend_notes}; ${rec[field]}` : p.prepend_notes;
+                }
+            });
+            const now = new Date().toISOString();
+            Object.entries(cfg.insert).forEach(([table, names]) => {
+                const list = get(table);
+                const field = nameField[table];
+                let nextId = Math.max(0, ...list.map(x => Number(x.id) || 0)) + 1;
+                names.forEach(name => {
+                    if (list.some(x => x[field] === name)) return;
+                    const rec = ((this.REAL_NETWORK_DATA || {})[table] || []).find(x => x[field] === name);
+                    if (rec) list.push({ ...rec, id: nextId++, created_at: now });
+                });
+            });
+            Object.entries(tables).forEach(([t, list]) => localStorage.setItem(keyOf[t], JSON.stringify(list)));
+            localStorage.removeItem('qlts_topology_positions');
+            localStorage.setItem(flagKey, '1');
+        } catch (e) {
+            console.warn('Không thể cập nhật dữ liệu hạ tầng mạng KMCC:', flagKey, e);
+        }
     },
 
     seedNetworkDataIfNeeded() {
         if (typeof localStorage === 'undefined') return;
         if (this.isResetMode()) return;
+        if (!this.REAL_NETWORK_DATA) return; // chưa có js/secrets.local.js -> không tạo bảng rỗng
         try {
             const net = this.REAL_NETWORK_DATA || {};
             const ensureTable = (key, defaultData) => {
@@ -6711,9 +6500,14 @@ REAL_DATA: {
         }
         this.seedSuppliesIfNeeded();
         this.seedNetworkDataIfNeeded();
+        this.migrateNetworkToKmccIfNeeded();
+        this.migrateNetworkKmccV2IfNeeded();
+        this.migrateNetworkKmccV3IfNeeded();
+        this.migrateNetworkKmccV4IfNeeded();
         this.seedContractsIfNeeded();
         this.applyCompanyDirectoryIfNeeded();
         this.fixCompanyDirectoryLeftovers();
+        this.importKmccLicensesIfNeeded();
     },
 
     async importWorkbookDataIfNeeded() {
@@ -7059,6 +6853,79 @@ REAL_DATA: {
     // Deduplicate users: merge duplicates by name, consolidate assets
     // Danh sách liên hệ công ty KMCC (cập nhật 02/11/2026)
     // [Mã NV, Họ tên, Giới tính, Năm sinh, Chức danh, Điện thoại, Email]
+    // Danh sách bản quyền phần mềm KMCC – chuẩn hóa từ 'DANH SÁCH-THÔNG TIN BẢN QUYỀN PM.xlsx' (02/12/2026),
+    // gồm Windows/Office/AutoCAD/Revit/Photoshop/SketchUp, Microsoft 365, QS-Crystal, Furoz (bỏ sheet Gmail + Wi-Fi riêng).
+    get KMCC_LICENSES() { return privateData('KMCC_LICENSES'); },
+
+    // Nạp danh sách bản quyền phần mềm KMCC một lần cho mỗi trình duyệt.
+    // Người dùng được gán theo mã nhân viên (KMxxxx) / email / họ tên trong danh sách nhân sự của trình duyệt này;
+    // không tìm thấy thì để "Trong kho" và ghi chú lý do. Bỏ qua license đã có cùng mã Key.
+    KMCC_LICENSES_FLAG: 'qlts_kmcc_licenses_v1',
+
+    importKmccLicensesIfNeeded() {
+        if (typeof localStorage === 'undefined') return;
+        try {
+            if (localStorage.getItem(this.KMCC_LICENSES_FLAG) === '1') return;
+            if (!Array.isArray(this.KMCC_LICENSES) || !this.KMCC_LICENSES.length) return; // chưa có js/secrets.local.js
+            const read = (key) => { try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+            const norm = (s) => (s || '').toString().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim();
+            const users = read(this.KEYS.USERS);
+            const types = read(this.KEYS.LICENSE_TYPES);
+            const licenses = read(this.KEYS.LICENSES);
+            const now = new Date().toISOString();
+            const existingKeys = new Set(licenses.map(l => (l.license_key || '').trim()));
+            let nextTypeId = Math.max(0, ...types.map(t => Number(t.id) || 0)) + 1;
+            let nextId = Math.max(0, ...licenses.map(l => Number(l.id) || 0)) + 1;
+            const typeIdOf = (name) => {
+                let t = types.find(x => norm(x.name) === norm(name));
+                if (!t) { t = { id: nextTypeId++, name, created_at: now }; types.push(t); }
+                return t.id;
+            };
+            const findUser = (rec) => users.find(u => rec.assign_employee_code && u.employee_code && norm(u.employee_code) === norm(rec.assign_employee_code))
+                || users.find(u => rec.assign_email && u.email && norm(u.email) === norm(rec.assign_email))
+                || users.find(u => rec.assign_name && norm(u.name) === norm(rec.assign_name));
+            let added = 0;
+            (this.KMCC_LICENSES || []).forEach(rec => {
+                if (existingKeys.has(rec.license_key)) return;
+                const user = rec.assign_employee_code ? findUser(rec) : null;
+                let status = rec.status;
+                let notes = rec.notes || '';
+                if (rec.assign_employee_code && !user) {
+                    status = 'Stock';
+                    notes = `Chưa gán được: không tìm thấy ${rec.assign_name} (${rec.assign_employee_code}) trong danh sách nhân sự; ${notes}`;
+                }
+                licenses.push({
+                    id: nextId++,
+                    key_type: rec.key_type,
+                    license_type_id: typeIdOf(rec.key_type),
+                    license_key: rec.license_key,
+                    package_type: rec.package_type || '',
+                    expiration_date: rec.expiration_date || null,
+                    user_id: user ? user.id : null,
+                    status,
+                    assigned_date: user ? (rec.assigned_date || now) : null,
+                    supplier: rec.supplier || '',
+                    invoice_number: rec.invoice_number || '',
+                    notes,
+                    created_at: now
+                });
+                existingKeys.add(rec.license_key);
+                added++;
+            });
+            localStorage.setItem(this.KEYS.LICENSE_TYPES, JSON.stringify(types));
+            localStorage.setItem(this.KEYS.LICENSES, JSON.stringify(licenses));
+            let counters = {};
+            try { counters = JSON.parse(localStorage.getItem(this.KEYS.COUNTER) || '{}') || {}; } catch (e) { counters = {}; }
+            counters.licenses = Math.max(Number(counters.licenses) || 0, nextId);
+            counters.license_types = Math.max(Number(counters.license_types) || 0, nextTypeId);
+            localStorage.setItem(this.KEYS.COUNTER, JSON.stringify(counters));
+            localStorage.setItem(this.KMCC_LICENSES_FLAG, '1');
+            console.log(`LocalDB: Đã nạp ${added} license KMCC.`);
+        } catch (e) {
+            console.warn('Không thể nạp danh sách license KMCC:', e);
+        }
+    },
+
     KMCC_DIRECTORY: {
         version: 'qlts_kmcc_directory_20261102',
         departments: [
@@ -7886,7 +7753,7 @@ REAL_DATA: {
         // Dữ liệu phụ: sơ đồ chỗ ngồi bản cũ, thông báo đã đọc, dữ liệu Agent cục bộ
         ['seating_data', 'readNotifications', 'qlts_agent_devices_local', 'qlts_agent_created_assets', 'qlts_topology_positions'].forEach(k => localStorage.removeItem(k));
         // Đánh dấu đã khởi tạo để không nạp lại dữ liệu mẫu ở lần mở sau
-        ['qlts_real_data_v2', 'qlts_seed_v2', 'qlts_workbook_imported_v8', 'qlts_csp_keys_seeded_v1'].forEach(k => localStorage.setItem(k, '1'));
+        ['qlts_real_data_v2', 'qlts_seed_v2', 'qlts_workbook_imported_v8', 'qlts_csp_keys_seeded_v1', 'qlts_network_kmcc_v1', 'qlts_network_kmcc_v2', 'qlts_network_kmcc_v3', 'qlts_network_kmcc_v4', 'qlts_kmcc_licenses_v1'].forEach(k => localStorage.setItem(k, '1'));
         localStorage.setItem(this.RESET_FLAG, '1');
         if (keepUser) localStorage.setItem('qlts_session', JSON.stringify({ userId: keepUser.id, created_at: new Date().toISOString() }));
         return { removed, keptUser: keepUser };

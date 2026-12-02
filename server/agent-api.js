@@ -48,6 +48,10 @@ function loadStore() {
     store.tokens = Array.isArray(store.tokens) ? store.tokens : [];
     store.devices = store.devices && typeof store.devices === 'object' ? store.devices : {};
     store.settings = store.settings || { interval_hours: DEFAULT_INTERVAL_HOURS };
+    if (!(store.settings.migrations && store.settings.migrations.clone_split_v1)) {
+        repairCloneHistory(store);
+        saveStore();
+    }
     return store;
 }
 
@@ -176,15 +180,100 @@ function validateReport(report) {
     return null;
 }
 
+// ---------------- Máy clone trùng mã ----------------
+// Bo mạch Trung Quốc (Huananzhi...) trùng UUID/serial; Windows ghost không sysprep trùng MachineGuid
+// -> nhiều máy gửi cùng device_id. Phân biệt bằng "mỏ neo phần cứng": MAC card mạng + serial ổ cứng.
+function hwAnchor(report) {
+    const macs = new Set();
+    const disks = new Set();
+    (Array.isArray(report && report.network) ? report.network : []).forEach(n => {
+        const m = String((n && n.mac) || '').toUpperCase().replace(/-/g, ':').trim();
+        if (/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(m) && m !== '00:00:00:00:00:00') macs.add(m);
+    });
+    (Array.isArray(report && report.disks) ? report.disks : []).forEach(d => {
+        if (!d || String(d.bus_type || '').toUpperCase() === 'USB') return;
+        const sn = String(d.serial || '').replace(/[\s.]/g, '').toUpperCase();
+        if (sn.length >= 6 && !/^0+$/.test(sn)) disks.add(sn);
+    });
+    return { macs: Array.from(macs), disks: Array.from(disks) };
+}
+
+// Chỉ coi là 2 máy khác nhau khi có đủ dữ liệu và KHÔNG trùng MAC nào, KHÔNG trùng ổ cứng nào
+function sameMachine(a, b) {
+    const overlap = (x, y) => x.some(v => y.indexOf(v) !== -1);
+    const macKnown = a.macs.length && b.macs.length;
+    const diskKnown = a.disks.length && b.disks.length;
+    if (!macKnown && !diskKnown) return true;
+    if (macKnown && overlap(a.macs, b.macs)) return true;
+    if (diskKnown && overlap(a.disks, b.disks)) return true;
+    return false;
+}
+
+// Trả về mã thiết bị thực sự cho báo cáo (mã gốc, hoặc mã tách riêng nếu là máy clone khác)
+function resolveDevice(report) {
+    const s = loadStore();
+    const baseId = report.device_id.toLowerCase();
+    const base = s.devices[baseId];
+    if (!base || !base.report) return { id: baseId, baseId, clone: false };
+    const anchor = hwAnchor(report);
+    if (sameMachine(hwAnchor(base.report), anchor)) return { id: baseId, baseId, clone: false };
+    const known = Object.values(s.devices).find(d => d.clone_of === baseId && d.report && sameMachine(hwAnchor(d.report), anchor));
+    if (known) return { id: known.device_id, baseId, clone: true };
+    const key = anchor.macs.concat(anchor.disks).sort().join('|') || randomCode(8);
+    const suffix = crypto.createHash('sha1').update(key).digest('hex').slice(0, 8);
+    return { id: `${baseId}-hw${suffix}`, baseId, clone: true };
+}
+
+// Sửa dữ liệu cũ (1 lần): bản ghi bị 2 máy clone ghi đè xen kẽ -> bỏ các mốc lịch sử/baseline của máy kia.
+// Chỉ áp dụng khi lịch sử nhảy qua lại A -> B -> A (ổ cứng không trùng), không động vào máy thay ổ thật.
+function fpDiskSerials(fp) {
+    return (Array.isArray(fp && fp.disks) ? fp.disks : [])
+        .map(x => String(x).split('|')[2] || '')
+        .map(x => x.replace(/[\s.]/g, '').toUpperCase())
+        .filter(x => x.length >= 6);
+}
+
+function repairCloneHistory(s) {
+    s.settings.migrations = s.settings.migrations || {};
+    if (s.settings.migrations.clone_split_v1) return;
+    Object.values(s.devices).forEach(device => {
+        if (!device.report || !Array.isArray(device.history) || device.history.length < 3) return;
+        const mine = hwAnchor(device.report).disks;
+        if (!mine.length) return;
+        const isMine = h => { const d = fpDiskSerials(h.fp); return !d.length || d.some(x => mine.indexOf(x) !== -1); };
+        const flags = device.history.map(isMine);
+        let switches = 0;
+        for (let i = 1; i < flags.length; i++) if (flags[i] !== flags[i - 1]) switches++;
+        if (switches < 2) return;
+        const removed = flags.filter(f => !f).length;
+        // Bỏ mốc của máy kia, gộp các mốc liền nhau giống hệt (do trước đó bị xen kẽ)
+        device.history = device.history.filter((h, i) => flags[i])
+            .filter((h, i, arr) => i === 0 || core.diffFingerprint(arr[i - 1].fp, h.fp).length);
+        if (device.baseline && !isMine(device.baseline)) {
+            device.baseline = { at: new Date().toISOString(), by: 'Tự động (tách máy clone trùng mã)', fp: core.fingerprint(device.report) };
+        }
+        device.clone_conflict = { at: new Date().toISOString(), removed_history: removed };
+        console.log(`[agent] Tách máy clone: ${device.device_id} bỏ ${removed} mốc lịch sử của máy khác`);
+    });
+    s.settings.migrations.clone_split_v1 = new Date().toISOString();
+}
+
 function upsertDevice(report, meta) {
     const s = loadStore();
-    const id = report.device_id.toLowerCase();
+    const resolved = meta.resolved || resolveDevice(report);
+    const id = resolved.id;
     const now = new Date().toISOString();
     let device = s.devices[id];
     const isNew = !device;
     if (!device) {
         device = { device_id: id, first_seen: now, history: [], report_count: 0 };
         s.devices[id] = device;
+        if (resolved.clone) {
+            device.clone_of = resolved.baseId;
+            const base = s.devices[resolved.baseId];
+            if (base && base.agent_key) device.agent_key = base.agent_key;
+            console.warn(`[agent] Máy clone trùng mã ${resolved.baseId}: tách thành ${id} (${(report.system && report.system.hostname) || ''})`);
+        }
     }
     const fp = core.fingerprint(report);
     const lastHist = device.history[device.history.length - 1];
@@ -219,6 +308,8 @@ function deviceListItem(d) {
         source: d.source,
         agent_version: d.agent_version,
         report_count: d.report_count,
+        clone_of: d.clone_of || null,
+        clone_conflict: d.clone_conflict || null,
         software_count: Array.isArray(d.report && d.report.software) ? d.report.software.length : 0,
         baseline: d.baseline || null,
         history_count: (d.history || []).length,
@@ -256,8 +347,10 @@ async function handle(req, res, requestPath, ctx) {
             const invalid = validateReport(report);
             if (invalid) return send(res, 400, { ok: false, error: invalid });
 
-            const id = report.device_id.toLowerCase();
-            const existing = s.devices[id];
+            const resolved = resolveDevice(report);
+            const id = resolved.id;
+            // Máy clone mới tách: dùng chung khóa với bản ghi gốc (agent 2 máy giữ cùng khóa)
+            const existing = s.devices[id] || (resolved.clone ? s.devices[resolved.baseId] : null);
             const agentKey = req.headers['x-agent-key'];
             const enrollToken = String(req.headers['x-enroll-token'] || '').trim();
             let tokenRecord = null;
@@ -284,7 +377,7 @@ async function handle(req, res, requestPath, ctx) {
                 issueKey = true;
             }
 
-            const { device, isNew } = upsertDevice(report, { ip: clientIp(req), source: 'agent', token_id: tokenRecord && tokenRecord.id });
+            const { device, isNew } = upsertDevice(report, { ip: clientIp(req), source: 'agent', token_id: tokenRecord && tokenRecord.id, resolved });
             if (issueKey) {
                 // Chỉ tính lượt khi đăng ký thiết bị mới (cài lại trên cùng máy không tốn lượt)
                 if (isNew || !device.agent_key) tokenRecord.used = (tokenRecord.used || 0) + 1;
@@ -416,15 +509,16 @@ async function handle(req, res, requestPath, ctx) {
                 const invalid = validateReport(report);
                 if (invalid) { results.push({ ok: false, error: invalid }); continue; }
                 // Không để file JSON cũ ghi đè dữ liệu mới hơn của cùng máy
-                const existing = s.devices[report.device_id.toLowerCase()];
+                const resolved = resolveDevice(report);
+                const existing = s.devices[resolved.id];
                 const oldAt = existing && existing.report && Date.parse(existing.report.collected_at);
                 const newAt = Date.parse(report.collected_at);
                 if (oldAt && newAt && newAt < oldAt) {
-                    results.push({ ok: true, device_id: report.device_id.toLowerCase(), hostname: report.system.hostname, status: 'skipped_older' });
+                    results.push({ ok: true, device_id: resolved.id, hostname: report.system.hostname, status: 'skipped_older' });
                     continue;
                 }
-                const { isNew } = upsertDevice(report, { source: 'import' });
-                results.push({ ok: true, device_id: report.device_id.toLowerCase(), hostname: report.system.hostname, status: isNew ? 'created' : 'updated' });
+                const { isNew } = upsertDevice(report, { source: 'import', resolved });
+                results.push({ ok: true, device_id: resolved.id, hostname: report.system.hostname, status: isNew ? 'created' : 'updated' });
             }
             saveStore();
             return send(res, 200, { ok: true, results });

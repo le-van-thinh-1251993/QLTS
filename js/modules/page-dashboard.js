@@ -1050,7 +1050,7 @@ window.QLTSPageDashboard.init = async function () {
         const btnClasses = "w-8 h-8 flex items-center justify-center rounded-md transition-all";
         const cl = document.getElementById('categoryListContainer'); if (cl) cl.innerHTML = '<ul class="divide-y divide-slate-100 dark:divide-slate-700">' + categories.map(c => `<li class="p-3 flex justify-between items-center hover:bg-slate-50 dark:hover:bg-slate-700"><span class="font-medium text-slate-700 dark:text-gray-200">${c.name}</span><div class="flex gap-2"><div class="tooltip"><button data-action="edit-cat" data-id="${c.id}" data-name="${c.name}" class="${btnClasses} text-blue-600 hover:bg-blue-100 dark:text-blue-400 dark:hover:bg-slate-600"><i class="fa-solid fa-pen"></i></button><span class="tooltiptext">Sửa</span></div><div class="tooltip"><button data-action="delete-cat" data-id="${c.id}" class="${btnClasses} text-red-600 hover:bg-red-100 dark:text-red-400 dark:hover:bg-slate-600"><i class="fa-solid fa-trash"></i></button><span class="tooltiptext">Xóa</span></div></div></li>`).join('') + '</ul>';
         const dl = document.getElementById('departmentListContainer'); if (dl) dl.innerHTML = '<ul class="divide-y divide-slate-100 dark:divide-slate-700">' + departments.map(d => `<li class="p-3 border-b flex justify-between items-center hover:bg-slate-50 dark:hover:bg-slate-700"><span class="dark:text-gray-200">${d.name}</span><div class="flex gap-2"><div class="tooltip"><button data-action="edit-dept" data-id="${d.id}" data-name="${d.name}" class="${btnClasses} text-blue-600 hover:bg-blue-100 dark:text-blue-400 dark:hover:bg-slate-600"><i class="fa-solid fa-pen"></i></button><span class="tooltiptext">Sửa</span></div><div class="tooltip"><button data-action="delete-dept" data-id="${d.id}" class="${btnClasses} text-red-600 hover:bg-red-100 dark:text-red-400 dark:hover:bg-slate-600"><i class="fa-solid fa-trash"></i></button><span class="tooltiptext">Xóa</span></div></div></li>`).join('') + '</ul>';
-        const ltl = document.getElementById('licenseTypeListContainer'); if (ltl) ltl.innerHTML = '<ul class="divide-y divide-slate-100 dark:divide-slate-700">' + licenseTypes.map(t => `<li class="p-3 flex justify-between hover:bg-slate-50 dark:hover:bg-slate-700"><span class="font-medium text-slate-700 dark:text-gray-200">${t.name}</span><div class="flex gap-2"><div class="tooltip"><button data-action="edit-lic-type" data-id="${t.id}" data-name="${t.name}" class="${btnClasses} text-blue-600 hover:bg-blue-100 dark:text-blue-400 dark:hover:bg-slate-600"><i class="fa-solid fa-pen"></i></button><span class="tooltiptext">Sửa</span></div><div class="tooltip"><button data-action="delete-lic-type" data-id="${t.id}" class="${btnClasses} text-red-600 hover:bg-red-100 dark:text-red-400 dark:hover:bg-slate-600"><i class="fa-solid fa-trash"></i></button><span class="tooltiptext">Xóa</span></div></div></li>`).join('') + '</ul>';
+        const ltl = document.getElementById('licenseTypeListContainer'); if (ltl) ltl.innerHTML = '<ul class="divide-y divide-slate-100 dark:divide-slate-700">' + licenseTypes.slice().sort((a, b) => getLicenseGroup(a.name).localeCompare(getLicenseGroup(b.name), 'vi') || (a.name || '').localeCompare(b.name || '', 'vi')).map(t => `<li class="p-3 flex justify-between hover:bg-slate-50 dark:hover:bg-slate-700"><span class="font-medium text-slate-700 dark:text-gray-200">${t.name}<span class="ml-2 px-2 py-0.5 rounded-full text-[11px] font-semibold ${t.group ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-300'}" title="${t.group ? 'Nhóm đã đặt' : 'Nhóm tự xếp theo tên'}">${getLicenseGroup(t.name)}</span></span><div class="flex gap-2"><div class="tooltip"><button data-action="edit-lic-type" data-id="${t.id}" data-name="${t.name}" class="${btnClasses} text-blue-600 hover:bg-blue-100 dark:text-blue-400 dark:hover:bg-slate-600"><i class="fa-solid fa-pen"></i></button><span class="tooltiptext">Sửa</span></div><div class="tooltip"><button data-action="delete-lic-type" data-id="${t.id}" class="${btnClasses} text-red-600 hover:bg-red-100 dark:text-red-400 dark:hover:bg-slate-600"><i class="fa-solid fa-trash"></i></button><span class="tooltiptext">Xóa</span></div></div></li>`).join('') + '</ul>';
 
         const sl = document.getElementById('supplierListContainer');
         if (sl) {
@@ -1251,6 +1251,58 @@ window.QLTSPageDashboard.init = async function () {
         licenseAssignUserChoicesInstance = initChoices('assignLicenseUserSelect', licenseAssignUserChoicesInstance, users, null);
     }
 
+    // ===== Nhóm loại license (VD: Windows, Microsoft 365, Autodesk...) =====
+    // Ưu tiên nhóm người dùng đặt trong "Quản lý loại key"; nếu trống thì tự xếp theo tên loại key.
+    const LICENSE_GROUP_RULES = [
+        [/microsoft 365|office 365|\bm365\b/i, 'Microsoft 365'],
+        [/\bwindows\b/i, 'Windows'],
+        [/\boffice\b/i, 'Microsoft Office'],
+        [/autocad|revit|autodesk|navisworks|civil 3d|3ds max/i, 'Autodesk'],
+        [/adobe|photoshop|illustrator|premiere|after effects|acrobat|indesign/i, 'Adobe'],
+        [/sketchup|trimble|tekla/i, 'Trimble'],
+        [/toon boom/i, 'Toon Boom'],
+        [/clip studio/i, 'Clip Studio']
+    ];
+    function getLicenseGroup(typeName) {
+        const name = (typeName || '').toString();
+        const t = (licenseTypes || []).find(x => x.name === name);
+        if (t && t.group && String(t.group).trim()) return String(t.group).trim();
+        const rule = LICENSE_GROUP_RULES.find(([re]) => re.test(name));
+        return rule ? rule[1] : (name || 'Khác');
+    }
+    function getLicenseTypeNames() {
+        const names = (licenseTypes || []).map(t => t.name).filter(Boolean);
+        (licenses || []).forEach(l => { if (l.key_type && !names.includes(l.key_type)) names.push(l.key_type); });
+        return names;
+    }
+    function buildLicenseTypeOptions(typeNames) {
+        const esc = (v) => (window.QLTSHelpers?.escapeHTML ? window.QLTSHelpers.escapeHTML(v) : String(v));
+        const groups = new Map();
+        typeNames.forEach(n => { const g = getLicenseGroup(n); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(n); });
+        return [...groups.keys()].sort((a, b) => a.localeCompare(b, 'vi')).map(g =>
+            `<optgroup label="${esc(g)}">` + groups.get(g).sort((a, b) => a.localeCompare(b, 'vi')).map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('') + '</optgroup>'
+        ).join('');
+    }
+    function refreshLicenseTypeFilter() {
+        const filterLicType = document.getElementById('filterLicenseType');
+        if (!filterLicType) return;
+        const group = document.getElementById('filterLicenseGroup')?.value || '';
+        const names = getLicenseTypeNames().filter(n => !group || getLicenseGroup(n) === group);
+        const cur = filterLicType.value;
+        filterLicType.innerHTML = '<option value="">' + (group ? `Tất cả loại trong nhóm` : 'Tất cả loại Key') + '</option>' + buildLicenseTypeOptions(names);
+        filterLicType.value = names.includes(cur) ? cur : '';
+    }
+    function refreshLicenseGroupFilter() {
+        const el = document.getElementById('filterLicenseGroup');
+        if (!el) return;
+        const esc = (v) => (window.QLTSHelpers?.escapeHTML ? window.QLTSHelpers.escapeHTML(v) : String(v));
+        const groups = [...new Set(getLicenseTypeNames().map(getLicenseGroup))].sort((a, b) => a.localeCompare(b, 'vi'));
+        const count = (g) => (licenses || []).filter(l => getLicenseGroup(l.key_type) === g).length;
+        const cur = el.value;
+        el.innerHTML = '<option value="">Tất cả nhóm</option>' + groups.map(g => `<option value="${esc(g)}">${esc(g)} (${count(g)})</option>`).join('');
+        el.value = groups.includes(cur) ? cur : '';
+    }
+
     function updateDropdowns() {
         const catDropdown = document.getElementById('modal_assetCategory');
         if (catDropdown) { const cur = catDropdown.value; catDropdown.innerHTML = '<option value="">-- Chọn loại --</option>' + categories.map(c => `<option value="${c.id}">${c.name}</option>`).join(''); catDropdown.value = cur; }
@@ -1280,9 +1332,9 @@ window.QLTSPageDashboard.init = async function () {
             if (curVal) assetLocSelect.value = curVal;
         }
         const licTypeDropdown = document.getElementById('modal_licenseType');
-        if (licTypeDropdown) { const cur = licTypeDropdown.value; licTypeDropdown.innerHTML = '<option value="">-- Chọn loại Key --</option>' + licenseTypes.map(t => `<option value="${t.name}">${t.name}</option>`).join(''); licTypeDropdown.value = cur; }
-        const filterLicType = document.getElementById('filterLicenseType');
-        if (filterLicType) { const cur = filterLicType.value; filterLicType.innerHTML = '<option value="">Tất cả loại Key</option>' + licenseTypes.map(t => `<option value="${t.name}">${t.name}</option>`).join(''); filterLicType.value = cur; }
+        if (licTypeDropdown) { const cur = licTypeDropdown.value; licTypeDropdown.innerHTML = '<option value="">-- Chọn loại Key --</option>' + buildLicenseTypeOptions(licenseTypes.map(t => t.name).filter(Boolean)); licTypeDropdown.value = cur; }
+        refreshLicenseGroupFilter();
+        refreshLicenseTypeFilter();
         ['department', 'filterDepartment'].forEach(id => { const el = document.getElementById(id); if (el) { const cur = el.value; el.innerHTML = (id === 'filterDepartment' ? '<option value="">Tất cả phòng ban</option>' : '<option value="">-- Chọn phòng ban --</option>') + departments.map(d => `<option value="${d.id}">${d.name}</option>`).join(''); el.value = cur; } });
 
         // [MỚI] Populate dropdown cho "Loại gói"
@@ -1502,6 +1554,7 @@ window.QLTSPageDashboard.init = async function () {
         const term = document.getElementById('searchInput')?.value.toLowerCase() || '';
         const normalizedTerm = normalizeString(term);
         const typeFilter = document.getElementById('filterLicenseType')?.value || '';
+        const groupFilter = document.getElementById('filterLicenseGroup')?.value || '';
         const packageFilter = document.getElementById('filterPackageType')?.value || '';
         const statusFilter = document.getElementById('filterLicenseStatus')?.value || '';
         const userInput = getSingleChoiceValue(filterLicenseUserChoicesInstance, 'filterLicenseUser');
@@ -1515,7 +1568,7 @@ window.QLTSPageDashboard.init = async function () {
                 const searchPool = [l.key_type, l.package_type, l.license_key, l.notes, l.license_code, l.user].map(v => normalizeString(v)).join(' ');
                 return searchPool.includes(normalizedTerm);
             })
-            .filter(l => (typeFilter === '' || l.key_type === typeFilter) && (packageFilter === '' || l.package_type === packageFilter))
+            .filter(l => (groupFilter === '' || getLicenseGroup(l.key_type) === groupFilter) && (typeFilter === '' || l.key_type === typeFilter) && (packageFilter === '' || l.package_type === packageFilter))
             .filter(l => {
                 if (statusFilter && String((l.status || '')).trim() !== String(statusFilter).trim()) return false;
                 if (normalizedUserFilter) {
@@ -1562,7 +1615,7 @@ window.QLTSPageDashboard.init = async function () {
     }
 
     function resetLicenseFilters() {
-        ['searchInput', 'filterLicenseType', 'filterPackageType', 'filterLicenseStatus'].forEach(id => {
+        ['searchInput', 'filterLicenseGroup', 'filterLicenseType', 'filterPackageType', 'filterLicenseStatus'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.value = '';
         });
@@ -1597,7 +1650,7 @@ window.QLTSPageDashboard.init = async function () {
 
     function isLicenseFilterOrSearchActive() {
         const term = (document.getElementById('searchInput')?.value || '').trim();
-        const type = document.getElementById('filterLicenseType')?.value || '';
+        const type = (document.getElementById('filterLicenseType')?.value || '') || (document.getElementById('filterLicenseGroup')?.value || '');
         const packageType = document.getElementById('filterPackageType')?.value || '';
         const status = document.getElementById('filterLicenseStatus')?.value || '';
         const user = (getSingleChoiceValue(filterLicenseUserChoicesInstance, 'filterLicenseUser') || '').trim();
@@ -1695,6 +1748,14 @@ window.QLTSPageDashboard.init = async function () {
         showInfoModal(`${actionWord} ${entityLabel}${entityName ? ` "${entityName}"` : ''} thành công!`, "Thông báo");
         // 3. Tải lại dữ liệu ngầm, giữ nguyên filter/search
         await fetchAllData();
+        // Riêng loại key: làm mới các dropdown liên quan (loại key, nhóm) và danh sách trong cửa sổ quản lý
+        if (table === 'license_types') {
+            const licTypeDropdown = document.getElementById('modal_licenseType');
+            if (licTypeDropdown) { const cur = licTypeDropdown.value; licTypeDropdown.innerHTML = '<option value="">-- Chọn loại Key --</option>' + buildLicenseTypeOptions(licenseTypes.map(t => t.name).filter(Boolean)); licTypeDropdown.value = cur; }
+            refreshLicenseGroupFilter();
+            refreshLicenseTypeFilter();
+            if (document.getElementById('licenseTypeListContainer')) renderLists();
+        }
         // 4. Chỉ render lại bảng hiện tại, KHÔNG reload filter/dropdown
         if (document.getElementById('assetTableBody')) applyAssetFilters();
         if (document.getElementById('licenseTableBody')) applyLicenseFilters();
@@ -1825,6 +1886,8 @@ window.QLTSPageDashboard.init = async function () {
     window.renderLists = renderLists;
     window.initAllUserDropdowns = initAllUserDropdowns;
     window.updateDropdowns = updateDropdowns;
+    window.getLicenseGroup = getLicenseGroup;
+    window.refreshLicenseTypeFilter = refreshLicenseTypeFilter;
     window.updateDashboard = updateDashboard;
     window.processUserImport = processUserImport;
     window.processAssetImport = processAssetImport;
