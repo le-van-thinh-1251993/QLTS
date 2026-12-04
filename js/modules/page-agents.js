@@ -857,13 +857,26 @@
         return `<p class="mt-1 text-[11px] text-amber-700 dark:text-amber-300"><i class="fa-solid fa-clone mr-1"></i>Windows cài bằng ghost/clone, trùng mã máy (MachineGuid)${names ? ' với: <b>' + names + '</b>' : ' với máy khác'}. Hệ thống đã tách riêng theo MAC và serial ổ cứng.</p>`;
     }
 
+    // PowerShell ConvertTo-Json gửi mảng 1 phần tử thành object (vd. laptop chỉ có 1 pin) -> chuẩn hóa về mảng
+    function normalizeReport(report) {
+        const r = Object.assign({}, report || {});
+        const arr = core.toArray;
+        ['battery', 'gpus', 'disks', 'volumes', 'network', 'monitors', 'antivirus', 'software'].forEach(k => {
+            if (r[k] !== undefined) r[k] = arr(r[k]);
+        });
+        if (r.memory && r.memory.modules !== undefined) r.memory = Object.assign({}, r.memory, { modules: arr(r.memory.modules) });
+        if (r.network) r.network = r.network.map(n => n && typeof n === 'object'
+            ? Object.assign({}, n, { ips: arr(n.ips), gateway: arr(n.gateway), dns: arr(n.dns) }) : n).filter(Boolean);
+        return r;
+    }
+
     function renderDetail() {
         if (!state.detail) return;
         const d = state.detail.device;
         d._info = null;
         const info = deviceInfo(d);
         const s = info.summary;
-        const r = d.report || {};
+        const r = normalizeReport(d.report);
         const asset = assetFor(d);
         const hasBattery = !!core.primaryBattery(r);
 
@@ -1206,7 +1219,7 @@
         if (!input) return;
         input.addEventListener('input', () => {
             state.detail.swQuery = input.value;
-            const list = (state.detail.device.report && state.detail.device.report.software) || [];
+            const list = core.toArray(state.detail.device.report && state.detail.device.report.software);
             const rows = softwareRows(list, input.value);
             $('agentSwTbody').innerHTML = rows.html;
             $('agentSwCount').textContent = `${rows.filtered.length} / ${list.length} phần mềm`;
