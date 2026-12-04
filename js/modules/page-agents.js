@@ -306,8 +306,15 @@
 
     function reportSync(result, quietIfNothing) {
         const parts = [];
-        if (result.created.length) parts.push(`Thêm mới ${result.created.length} tài sản`);
-        if (result.linked.length) parts.push(`Liên kết ${result.linked.length} tài sản có sẵn (khớp serial)`);
+        const names = (items) => {
+            const list = items.map(it => {
+                const d = state.devices.find(x => x.device_id === String(it.device_id).toLowerCase());
+                return (d && deviceInfo(d).summary.hostname) || (it.asset && (it.asset.asset_code || it.asset.name)) || it.device_id;
+            });
+            return list.length > 5 ? list.slice(0, 5).join(', ') + ` … (+${list.length - 5})` : list.join(', ');
+        };
+        if (result.created.length) parts.push(`Thêm mới ${result.created.length} tài sản: ${names(result.created)}`);
+        if (result.linked.length) parts.push(`Liên kết ${result.linked.length} tài sản có sẵn (khớp serial): ${names(result.linked)}`);
         if (result.changes.length) parts.push(`${result.changes.length} máy thay đổi cấu hình`);
         const ua = result.userAssign;
         if (ua && ua.assigned.length) parts.push(`Gán người dùng cho ${ua.assigned.length} máy theo tài khoản Windows`);
@@ -589,13 +596,33 @@
     }
 
     // ---------------- Danh sách thiết bị ----------------
+    const NEW_DEVICE_MS = 24 * 3600 * 1000;
+    function addedAgoMs(d) {
+        const t = Date.parse(d.first_seen || '');
+        return isNaN(t) ? Infinity : Date.now() - t;
+    }
+    function isNewDevice(d) { return addedAgoMs(d) <= NEW_DEVICE_MS; }
+
+    function sortDevices(list) {
+        const mode = ($('agentDeviceSort') && $('agentDeviceSort').value) || 'last_seen';
+        const byStr = (k) => (a, b) => String(b[k] || '').localeCompare(String(a[k] || ''));
+        if (mode === 'first_seen') return list.sort(byStr('first_seen'));
+        if (mode === 'name') {
+            const name = d => String(deviceInfo(d).summary.hostname || d.device_id || '');
+            return list.sort((a, b) => name(a).localeCompare(name(b), 'vi', { numeric: true }));
+        }
+        return list.sort(byStr('last_seen'));
+    }
+
     function filteredDevices() {
         const q = ($('agentDeviceSearch').value || '').trim().toLowerCase();
         const f = $('agentDeviceFilter').value;
-        return state.devices.filter(d => {
+        return sortDevices(state.devices.filter(d => {
             const info = deviceInfo(d);
             const s = info.summary;
             const asset = assetFor(d);
+            if (f === 'new24h' && addedAgoMs(d) > NEW_DEVICE_MS) return false;
+            if (f === 'new7d' && addedAgoMs(d) > 7 * NEW_DEVICE_MS) return false;
             if (f === 'online' && !isOnline(d)) return false;
             if (f === 'offline' && isOnline(d)) return false;
             if (f === 'alerts' && !info.alerts.some(a => a.level !== 'info')) return false;
@@ -608,7 +635,7 @@
             const hay = [s.hostname, s.model, s.manufacturer, s.serial, s.cpu, s.os, s.ip, s.mac, s.logged_in_user, d.last_ip, d.device_id,
                 asset && asset.asset_code, asset && asset.name, assetUserName(asset)].join(' ').toLowerCase();
             return hay.indexOf(q) !== -1;
-        });
+        }));
     }
 
     function renderDevices() {
@@ -642,6 +669,7 @@
             const crit = info.alerts.filter(a => a.level === 'critical').length;
             const warn = info.alerts.length - crit;
             const badges = [
+                isNewDevice(d) ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300" title="Ghi nhận lần đầu: ${esc(fmtDateTime(d.first_seen))} (${esc(relTime(d.first_seen))})"><i class="fa-solid fa-star mr-0.5"></i>MỚI</span>` : '',
                 crit ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300" title="${esc(info.alerts.map(a => a.text).join('\n'))}"><i class="fa-solid fa-circle-exclamation mr-0.5"></i>${crit}</span>` : '',
                 warn ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300" title="${esc(info.alerts.map(a => a.text).join('\n'))}"><i class="fa-solid fa-triangle-exclamation mr-0.5"></i>${warn}</span>` : '',
                 info.baselineChanges.length ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300" title="Khác cấu hình chuẩn: ${esc(info.baselineChanges.map(c => c.label).join(', '))}"><i class="fa-solid fa-code-compare mr-0.5"></i>Đổi cấu hình</span>` : ''
@@ -1778,6 +1806,7 @@ Có thể bạn đã nhập TÊN đợt triển khai — hãy chọn token ở �
             card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); applyStatFilter(card); } });
         });
         $('agentDeviceFilter').addEventListener('change', renderDevices);
+        if ($('agentDeviceSort')) $('agentDeviceSort').addEventListener('change', renderDevices);
         $('agentDeviceTbody').addEventListener('click', (e) => {
             const btn = e.target.closest('[data-act]');
             if (!btn) return;

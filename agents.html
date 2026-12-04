@@ -269,6 +269,8 @@
                                     </div>
                                     <select id="agentDeviceFilter" class="w-full sm:w-52 shrink-0 h-9 px-2 text-sm border border-slate-300 rounded-lg dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100">
                                         <option value="all">Tất cả thiết bị</option>
+                                        <option value="new24h">Mới thêm (24 giờ)</option>
+                                        <option value="new7d">Mới thêm (7 ngày)</option>
                                         <option value="online">Đang hoạt động</option>
                                         <option value="offline">Quá hạn gửi dữ liệu</option>
                                         <option value="alerts">Có cảnh báo</option>
@@ -277,6 +279,11 @@
                                         <option value="unlinked">Chưa vào tài sản</option>
                                         <option value="laptop">Laptop</option>
                                         <option value="desktop">PC / Desktop</option>
+                                    </select>
+                                    <select id="agentDeviceSort" title="Sắp xếp danh sách" class="w-full sm:w-48 shrink-0 h-9 px-2 text-sm border border-slate-300 rounded-lg dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100">
+                                        <option value="last_seen">Sắp theo: Gửi gần nhất</option>
+                                        <option value="first_seen">Sắp theo: Mới thêm nhất</option>
+                                        <option value="name">Sắp theo: Tên máy</option>
                                     </select>
                                 </div>
                                 <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-600 dark:text-slate-300">
